@@ -101,21 +101,7 @@ def render(subtype):
             scene.collection.objects.link(obj)
             obj.location = Vector(position)*span
             obj.rotation_euler = (-obj.location).to_track_quat('-Z', 'Y').to_euler()
-        if ' / ' in name:
-            shape=name.split(' / ')[1].removesuffix(' bare')
-            routed_badges={'Roll adapter reversed':'90-', 'Crossover':'180',
-                'Elbow roll clockwise':'L+', 'Elbow roll counterclockwise':'L-',
-                'Elbow roll clockwise reversed':'R+', 'Elbow roll counterclockwise reversed':'R-'}
-            if shape in routed_badges:
-                badge(scene, routed_badges[shape], (.8,.9,1), .24)
-            elif name not in CONTRACT['BARE_PIPES']:
-                shape=name.split(' / ')[1]
-                badge(scene, {'Straight':'I','Elbow':'L','Elbow reversed':'R','Riser':'UP','Riser reversed':'OUT','Tee':'T','Cross':'+',
-                              'Roll adapter':'90','End cap':'CAP','Reactor adapter':'R'}[shape], (.8,.9,1), .24)
-            elif 'Roll adapter' in name:
-                badge(scene, '90', (.8, .9, 1), .24)
-            elif 'reactor adapter' in name.lower():
-                badge(scene, 'R', (.8, .9, 1), .24)
+        # Pipe fittings carry no legend; their openings identify the route.
         if name.endswith('upgraded'):
             badge(scene, 'II', (1, .7, .14), .24)
         FOLDER.mkdir(parents=True, exist_ok=True)

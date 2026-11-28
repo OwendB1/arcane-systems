@@ -2,8 +2,8 @@
   "version": "0.6.1",
   "published": false,
   "archive": "ArcanePower-0.6.1.zip",
-  "sha256": "bee581f5844823d5378a3f2f990ec307727bbe8e8deff69afdc9fa130371bf8a",
-  "bytes": 523927516,
+  "sha256": "227ffc6931c30a8fa7c7e381b809204ef11e960383b22a6f1a69d3156c96e2d4",
+  "bytes": 523785537,
   "files": [
     {
       "path": "Audio/ArcanePower/Assembly.wav",
@@ -107,8 +107,8 @@
     },
     {
       "path": "Data/CubeBlocks/ArcanePower_EnergyCore.sbc",
-      "bytes": 24268,
-      "sha256": "17c42ca63307f294471efa65cc3f6af99afb397e0b220ec480b13ed19273fc63"
+      "bytes": 24730,
+      "sha256": "22f366cc840ad31041f7f9305b72badfc2c920905c3f0c5fe714b6a1d20ac7da"
     },
     {
       "path": "Data/CubeBlocks/ArcanePower_EnergyCoreLegacy.sbc",
@@ -127,8 +127,8 @@
     },
     {
       "path": "Data/CubeBlocks/ArcanePower_Thermal.sbc",
-      "bytes": 199005,
-      "sha256": "78d8e1f6b1a8f66a569815d11c9128f8129f396ced947381d5d13eaefe391f03"
+      "bytes": 205500,
+      "sha256": "150cd749c3e75512bfa28da89d05692006c3489e220bccd5bc08c422ae0ed9e7"
     },
     {
       "path": "Data/CubeBlocks/ArcanePower_ThermalVariants.sbc",
@@ -137,8 +137,8 @@
     },
     {
       "path": "Data/CubeBlocks/ArcanePower_Vents.sbc",
-      "bytes": 7163,
-      "sha256": "94bddb38bc40183f695d5e8e7f3cd2e9e28447f80cecd0e6355c560a62edb6fe"
+      "bytes": 7229,
+      "sha256": "3ea2e725fe05c89accc70a742b1d48d794d82a803801daea905a34b24f6d3adf"
     },
     {
       "path": "Data/EjectedContainment.sbc",
@@ -262,8 +262,8 @@
     },
     {
       "path": "Data/Scripts/ArcanePower/Reactor.Status.cs",
-      "bytes": 31343,
-      "sha256": "b98863f8b3bf23f033ffc10e6b85828180e575c5393730c7eebd96e5c459ffd7"
+      "bytes": 31472,
+      "sha256": "cb3de082c4d05246522c2cef96aa28b585f209a60ec833cdbfa2744148ba6d8b"
     },
     {
       "path": "Data/Scripts/ArcanePower/Reactor.Thermal.cs",
@@ -387,8 +387,8 @@
     },
     {
       "path": "Data/Scripts/ArcanePower/ThermalLoops.cs",
-      "bytes": 2853,
-      "sha256": "a1189e375aec2cfe63a2184d16548c82dc5b4f59a6386e564b0d63227e93ea87"
+      "bytes": 3174,
+      "sha256": "da349e5526ea269a24db3f75d49157a40601043585b70aaf849e990bacb2cbb6"
     },
     {
       "path": "Data/Scripts/ArcanePower/ThermalManifolds.cs",
@@ -427,13 +427,13 @@
     },
     {
       "path": "Data/Scripts/ArcanePower/ThermalSession.Loops.cs",
-      "bytes": 9144,
-      "sha256": "7d6ecd3b3c2056c2ea43990508865502ff403d3d77bbefd799f9cb8735eeebc7"
+      "bytes": 9217,
+      "sha256": "0944ff48d8bd41631a81668ee6907db71b40abe87fca172b2139db47f3300855"
     },
     {
       "path": "Data/Scripts/ArcanePower/ThermalSession.Propulsion.cs",
-      "bytes": 4279,
-      "sha256": "c34c6f726701e7a507b8f2a94e876be821d5f3090ceafa913e7a4f22f445cf24"
+      "bytes": 4788,
+      "sha256": "0fde5434780cc2aa124339209d4c5c5e87a1946394bc95976361c0694add1844"
     },
     {
       "path": "Data/Scripts/ArcanePower/ThermalSession.Radiators.cs",
@@ -3823,7 +3823,7 @@
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryCross.dds",
       "bytes": 349700,
-      "sha256": "e04e2e2ac07c6a2e768d5a1995ba4d7f3cc91d0e74dc9bdec04586f11a8d8c94"
+      "sha256": "4cf4e22fe59dcdc9ad63034c85c881ab90be27caf40eaaf7710ce2bac0ee3ebb"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryCrossBare.dds",
@@ -3833,17 +3833,17 @@
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryCrossover.dds",
       "bytes": 349700,
-      "sha256": "b436844c228bdad5133c5ebd9f2c27e6b3f0dae35491279fdf84bff738512920"
+      "sha256": "f1edc5d057367730afd0da63cb5b54d7a1c0c8e08bd6f2abba0dcdfdcf0296d4"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryCrossoverBare.dds",
       "bytes": 349700,
-      "sha256": "7392cdbda569ce7666a5817555c3ccb641b596a04bb0f379e0319523b27e2248"
+      "sha256": "fd3f3042b030bb2eda9d81ec6bfb4e12cc0cf982915c32a49a770f4754933abe"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryElbow.dds",
       "bytes": 349700,
-      "sha256": "d2e8e0acc9c14bc2b86322a5765b89f9e4aee3ae3909afac82c10545db58118e"
+      "sha256": "a5b466530359b2df43b2e52709b71bf356abd69ea9d52040aa867c64092d58ad"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryElbowBare.dds",
@@ -3853,7 +3853,7 @@
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryElbowReversed.dds",
       "bytes": 349700,
-      "sha256": "c7095a4bd8a339cb75bf35dbccb4f8d1ca0eba907960d66dc749d676b551382c"
+      "sha256": "a3bc9b891c555f1602a1dc1a8659ed1a155e4162f26bee1f019f8a5a8730b565"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryElbowReversedBare.dds",
@@ -3863,47 +3863,47 @@
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryElbowRollClockwise.dds",
       "bytes": 349700,
-      "sha256": "906218a9e8a443af028cb08acc441261c04c665f29a6b3593801fc912dd1c134"
+      "sha256": "21f224bba816345343a007693e541d3bbe7e9ac4bb0c79acb4b212f0ea6c4299"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryElbowRollClockwiseBare.dds",
       "bytes": 349700,
-      "sha256": "a754e5ca56f7ea1d7960c5345fad0dbaedf724d4da810c7706512120724b306f"
+      "sha256": "2a4a0baa311c9e37d20b14eb1618a973d677eff25b3d64c19b5a680b16b629b0"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryElbowRollClockwiseReversed.dds",
       "bytes": 349700,
-      "sha256": "09c89b0416584cbbe7830d6ab9898796879a59117c9887cacf20d42b16e571ef"
+      "sha256": "83764698ebd23edf20065f457d4d07aaabec91925935d8b199405de7b0b5d969"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryElbowRollClockwiseReversedBare.dds",
       "bytes": 349700,
-      "sha256": "40cd1ba8c0b9912ac011bcee6662c0b224dd69fd6cd9bfed00461bbfaf8d1f36"
+      "sha256": "f6892a9b5a18451d49c2476ffbf4f7c2670c9153c3c78c697ac32dd8830a96ff"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryElbowRollCounterclockwise.dds",
       "bytes": 349700,
-      "sha256": "c1ebf5e5d41d4f3a3af595d0814e3120d79573c2807a6fe81a587763a0d06b76"
+      "sha256": "775c481ebc00991c2f84f70f99265ff7c61c41d006a5d0a2f616f1738e0c600f"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryElbowRollCounterclockwiseBare.dds",
       "bytes": 349700,
-      "sha256": "ee416b36757f3ead8f70e3361190ae4ea6cdeb1461766ae901ce28a1b52d01c1"
+      "sha256": "955cf4c98cbbf972305aa6ef793b49eae3dafd0e696a55a8670ec53b44c41893"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryElbowRollCounterclockwiseReversed.dds",
       "bytes": 349700,
-      "sha256": "1355b8235d6d809cbbc12685237e09afc4842880a17b17df55ef615f18313c48"
+      "sha256": "3509e3b14fd151b71539f8220a88df8785731febfa79cbcaaa3ac06eb3e532c5"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryElbowRollCounterclockwiseReversedBare.dds",
       "bytes": 349700,
-      "sha256": "4e1f0ac1dcca16342af1dc2bbb9a514112d714c339d8640f2c0c0eb755866497"
+      "sha256": "4150eed1eb9af4b847163cf47dab69d27327fa319c47631beed15750a8a46900"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryEndCap.dds",
       "bytes": 349700,
-      "sha256": "46c436fc268d7030d1d8b1f65ce2d7e606e0132f8ffca48cb4211eb3a7cada20"
+      "sha256": "cbea196e1ac339dd2e4e106bc6757e1950f86cf3b3719de14f8f3cb61bf2d3fe"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryEndCapBare.dds",
@@ -3913,17 +3913,17 @@
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryReactorAdapter.dds",
       "bytes": 349700,
-      "sha256": "92c30e2a1c2bc852d602caf57b506702909b821c9d895b64719581a461426c19"
+      "sha256": "7e4fc6d7fc14003d93eb3054250b7ef0fb7cc4bb93db07b4f0917a44e600dc68"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryReactorAdapterBare.dds",
       "bytes": 349700,
-      "sha256": "98856e253d1ab0bc73549f2427dcdcc8666f0da6ac1ec057a358f6dee4cb8258"
+      "sha256": "2cb6b7f30e648262ff9b323a4fd795847a721c3d5253a3c27169300339963415"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryRiser.dds",
       "bytes": 349700,
-      "sha256": "fe231fbe970f5cc05d9133e8cec17e9c195c77bfb4b0336696c1c34e6eb10961"
+      "sha256": "61df4c8e592d1eeaff3d4700a4b95a3475d580ea878de612a350ec01e376a4e7"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryRiserBare.dds",
@@ -3933,7 +3933,7 @@
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryRiserReversed.dds",
       "bytes": 349700,
-      "sha256": "6e1f5b8a24173c547ddc42363a85a42e9567dbd4402f8a35d0ec36aaa7d3827a"
+      "sha256": "3f6338bbc0dd87c4a7da845c3f5edd58d9afddfb3db857c6acd9db5a6c854ff9"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryRiserReversedBare.dds",
@@ -3943,27 +3943,27 @@
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryRollAdapter.dds",
       "bytes": 349700,
-      "sha256": "70a49a68f0dba88055b28fb5deeb2c0b8ee97d3a13db54d565de10e18edd0831"
+      "sha256": "dda748d545b292814a6a6ab624106f53e5bcaadd4ea39c4bffae71e83dbe7e54"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryRollAdapterBare.dds",
       "bytes": 349700,
-      "sha256": "f88a8b3e73891db75806df065c8d6652d1bd7ea423024c3bab446a8cb20f9ad4"
+      "sha256": "c3bd84c3dec4e054dc398529bca8f4af75fbb7824657669fddd0a155d830cc77"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryRollAdapterReversed.dds",
       "bytes": 349700,
-      "sha256": "dab934072ce67b54ee184fd36f0521432be1c40b764d37b716157981c6daeb5b"
+      "sha256": "c8917078bf6f1ae228bc42cc35ff7458d804cfce0c1645dc23e1ab752c68900d"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryRollAdapterReversedBare.dds",
       "bytes": 349700,
-      "sha256": "885d2fd2c80560d6de99cc9c9af4753b4ebbd107315b73c141c775ecca053ffe"
+      "sha256": "bc2dfbb79eca59162ffe991a85a5c0b2141b93672ed07bd200e584aada3b1f66"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryStraight.dds",
       "bytes": 349700,
-      "sha256": "8e422ccc797444bb78a7bfa996167edc070aea4a7d957f59090d786935d64644"
+      "sha256": "bd7eab6a5dd7a65bf7c5c771f593f02133d075566a966aed6521e776896130ef"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryStraightBare.dds",
@@ -3973,7 +3973,7 @@
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryTee.dds",
       "bytes": 349700,
-      "sha256": "62ca3f4a1fa6770a07bfbafce2ef90452c546ce8059a64cb3714738bd3adf1d0"
+      "sha256": "b19a58dd694656b469cffe057b6765bfbc8e5933adc8c4eed7fe7251e472481e"
     },
     {
       "path": "Textures/GUI/Icons/ArcanePower/Thermal/ArcanePower_Thermal_PrimaryTeeBare.dds",
