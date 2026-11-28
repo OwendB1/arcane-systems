@@ -82,7 +82,6 @@ def main():
             ("DualModeThrusterLG", "Large", "3", "3"),
             ("AtmosphericLG", "Large", "2", "2"),
             ("VacuumLG", "Large", "3", "4"),
-            ("DrivePriorityLG", "Large", "3", "4"),
         )
         for suffix, depth, airtight in (("", open_depth, "false"), ("_Hull", hull_depth, "true"))
     ]
@@ -116,7 +115,7 @@ def main():
             if stream.read(4) != b"DDS ":
                 raise ValueError(f"Invalid plume sprite {name}")
 
-    for family, banks in (("DualModeThrusterLG", 1), ("AtmosphericLG", 1), ("DrivePriorityLG", 3), ("VacuumLG", 3)):
+    for family, banks in (("DualModeThrusterLG", 1), ("AtmosphericLG", 1), ("VacuumLG", 3)):
         for bank in range(1, banks + 1):
             for axis in ("Yaw", "Pitch"):
                 for level in ("", "_LOD1", "_LOD2"):
@@ -126,7 +125,7 @@ def main():
                             raise ValueError(f"Invalid steering subpart {name}")
 
     for name in ("PlasmaTank.cs", "FieldTelemetry.cs", "RecoveryCharger.cs", "EngineFeed.cs",
-                 "PlasmaDrive.cs", "ThermalDrive.cs", "NozzleGimbal.cs", "DrivePlume.cs", "PropulsionLcd.cs"):
+                 "PlasmaDrive.cs", "PropulsionRates.cs", "BoostInput.cs", "BoostBinding.cs", "NozzleGimbal.cs", "DrivePlume.cs", "PropulsionLcd.cs"):
         if not (source / "Data/Scripts/ArcaneThrusters" / name).is_file():
             raise ValueError(f"Missing propulsion script {name}")
 

@@ -15,8 +15,6 @@
         <Block Type="MyObjectBuilder_Thrust" Subtype="ArcaneThrusters_AtmosphericLG_Hull" />
         <Block Type="MyObjectBuilder_Thrust" Subtype="ArcaneThrusters_VacuumLG" />
         <Block Type="MyObjectBuilder_Thrust" Subtype="ArcaneThrusters_VacuumLG_Hull" />
-        <Block Type="MyObjectBuilder_Thrust" Subtype="ArcaneThrusters_DrivePriorityLG" />
-        <Block Type="MyObjectBuilder_Thrust" Subtype="ArcaneThrusters_DrivePriorityLG_Hull" />
       </Blocks>
     </BlockVariantGroup>
   </BlockVariantGroups>

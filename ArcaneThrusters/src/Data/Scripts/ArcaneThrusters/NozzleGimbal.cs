@@ -14,7 +14,7 @@ using VRageMath;
 namespace ArcaneThrusters
 {
     [MyEntityComponentDescriptor(typeof(MyObjectBuilder_Thrust), false, "ArcaneThrusters_DualModeThrusterLG",
-        "ArcaneThrusters_DrivePriorityLG", "ArcaneThrusters_VacuumLG", "ArcaneThrusters_AtmosphericLG")]
+        "ArcaneThrusters_VacuumLG", "ArcaneThrusters_AtmosphericLG")]
     public sealed class NozzleGimbal : MyGameLogicComponent
     {
         private readonly List<IMyShipController> controllers = new List<IMyShipController>();

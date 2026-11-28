@@ -11,12 +11,15 @@ namespace ArcaneThrusters
 {
     [MyEntityComponentDescriptor(typeof(MyObjectBuilder_Thrust), false,
         "ArcaneThrusters_DualModeThrusterSG", "ArcaneThrusters_DualModeThrusterSG_Hull",
-        "ArcaneThrusters_DualModeThrusterLG", "ArcaneThrusters_DualModeThrusterLG_Hull")]
+        "ArcaneThrusters_DualModeThrusterLG", "ArcaneThrusters_DualModeThrusterLG_Hull",
+        "ArcaneThrusters_VacuumLG", "ArcaneThrusters_VacuumLG_Hull",
+        "ArcaneThrusters_AtmosphericLG", "ArcaneThrusters_AtmosphericLG_Hull")]
     public sealed class PlasmaDrive : MyGameLogicComponent
     {
-        // A litre supplies 480 N.s of additional impulse. A saturated native burn
-        // gets up to 50% extra thrust without writing the ship core's multipliers.
-        private const double ImpulsePerLitre = 480;
+        // Each litre returns its charging heat at the shared rate (2,000 N.s).
+        // A saturated native burn gets up to 50% extra thrust without writing the
+        // ship core's multipliers.
+        private const double ImpulsePerLitre = PropulsionRates.PlasmaImpulsePerLitre;
         private EngineFeed feed;
         private IMyThrust engine;
         private int sample;
@@ -41,9 +44,10 @@ namespace ArcaneThrusters
         public override void UpdateAfterSimulation()
         {
             var physics = engine.CubeGrid.Physics;
-            // Extra force only above the native controller's fully demanded range.
-            // Partial dampener corrections retain vanilla precision near zero speed.
-            double measured = engine.IsWorking && physics != null ? engine.CurrentThrust : 0;
+            // Plasma flows only while a pilot of this construct holds boost (BoostInput),
+            // and only into engines firing at full demand in that moment. Partial
+            // dampener corrections retain vanilla precision near zero speed.
+            double measured = engine.IsWorking && physics != null && BoostInput.Active(engine.CubeGrid) ? engine.CurrentThrust : 0;
             double demand = Math.Max(0, measured - .9 * engine.MaxEffectiveThrust) * 5 / (60 * ImpulsePerLitre);
             bool publish = ++sample >= 60;
             if (demand <= 0 && !publish) return;
@@ -95,6 +99,7 @@ namespace ArcaneThrusters
 
         private void Info(IMyTerminalBlock block, StringBuilder text)
         {
+            text.AppendLine("Hold boost while piloting to burn plasma (Sprint/Shift by default; " + BoostBinding.Command + " bind to change).");
             if (Reading != null) text.AppendFormat("{0}\nAdditional thrust: {1:N0} N\nPlasma: {2:N1} L/s\nBurn remaining: {3}",
                 Reading.State, Reading.ForceN, Reading.LitresPerSecond, Endurance(Reading));
         }

@@ -21,9 +21,9 @@ def check_engine(dummies, grid, family, mount):
         "atmospheric": (2.50, 2.32, 1.14 * 3.08, [(0, 0)]),
         "shuttle": (1.25, 1.231, 1.14, [(0, 0)]),
         "main": (3.75, 3.57, 1.14 * 4.52, [(0, 0)]),
-        "thermal": (5.0, 4.82, 1.14 * 2.43, [(0, 1.75), (1.73, -1.16), (-1.73, -1.16)]),
-    }["thermal" if family == "vacuum" else family]
-    if family in ("thermal", "vacuum") and mount == "open":
+        "vacuum": (5.0, 4.82, 1.14 * 2.43, [(0, 1.75), (1.73, -1.16), (-1.73, -1.16)]),
+    }[family]
+    if family == "vacuum" and mount == "open":
         half, lip = 3.75, 3.57
         diameter, centers = 1.14 * 2.69, [(0, 1.925), (1.87, -1.35), (-1.87, -1.35)]
     port = "detector_conveyor_small_inlet" if grid == "small" else "detector_conveyor_inlet"
@@ -63,7 +63,7 @@ def check_engine(dummies, grid, family, mount):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--family", choices=("shuttle", "main", "thermal", "vacuum", "atmospheric"), help="Build both mounts of one family"
+        "--family", choices=("shuttle", "main", "vacuum", "atmospheric"), help="Build both mounts of one family"
     )
     parser.add_argument("--mount", choices=("open", "hull"), help="Build only the selected mounting style")
     args = parser.parse_args()
@@ -72,7 +72,6 @@ def main():
         ("shuttle", "small", "DualModeThrusterSG", ("arcane-shuttle-nozzle", "arcane-shuttle-hull")),
         ("main", "large", "DualModeThrusterLG", ("arcane-main-lg-open", "arcane-main-lg-hull")),
         ("vacuum", "large", "VacuumLG", ("arcane-vacuum-lg-open", "arcane-vacuum-lg-hull")),
-        ("thermal", "large", "DrivePriorityLG", ("arcane-thermal-lg-open", "arcane-thermal-lg-hull")),
     )
     with TemporaryDirectory(prefix="arcane-engine-build-") as tmp:
         work = Path(tmp)
@@ -102,7 +101,7 @@ def main():
                 )
                 name = "ArcaneThrusters_" + subtype + suffix
                 if grid == "large" and mount == "open":
-                    count = 3 if family in ("thermal", "vacuum") else 1
+                    count = 3 if family == "vacuum" else 1
                     for bank in range(1, count + 1):
                         for axis in ("Pitch", "Yaw"):
                             assets.extend(compile_models(work, grid, builder, probe, f"{name}_{axis}{bank:02}"))

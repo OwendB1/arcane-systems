@@ -18,8 +18,9 @@ namespace ArcaneThrusters
     {
         internal const long HeatChannel = 0x41524350524f5001L;
         internal static readonly MyDefinitionId Plasma = MyDefinitionId.Parse("GasProperties/ArcaneThrusters_HydrogenPlasma");
-        private const double HeatPerLitre = 1, PowerPerLitre = .02;
-        private const float MaxMW = 5;
+        private const double HeatPerLitre = PropulsionRates.PlasmaHeatMJPerLitre, PowerPerLitre = .02;
+        // 1 GW of circuit heat and 20 MW of ionizer power make 1,000 L/s.
+        private const float MaxMW = 20;
         private readonly List<IMyGasTank> destinations = new List<IMyGasTank>();
         private IMyGasTank feed;
         private MyResourceSinkComponent sink;
@@ -131,6 +132,7 @@ namespace ArcaneThrusters
         private void Info(IMyTerminalBlock block, StringBuilder text)
         {
             text.AppendLine("Duplex end: Brayton circuit. Conveyor end: hydrogen feed and plasma storage.");
+            text.AppendLine("Takes circuit backlog first, then live circuit heat that the turbine would turn into electricity.");
             if (reading != null)
                 text.AppendFormat("Plasma production: {0:N1} L/s\nIonizer demand: {1:N2} MW", reading.LitresPerSecond, reading.Demand);
         }

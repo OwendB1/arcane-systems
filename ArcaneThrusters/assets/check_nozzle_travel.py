@@ -20,7 +20,7 @@ def surface(objects):
 def check(scene):
     cols = importlib.import_module("space-engineers-utilities.seut_collections").get_collections(scene)
     main = cols["main"][0]
-    triple = scene.seut.subtypeId in ("ArcaneThrusters_DrivePriorityLG", "ArcaneThrusters_VacuumLG")
+    triple = scene.seut.subtypeId == "ArcaneThrusters_VacuumLG"
     count = 3 if triple else 1
     travel = 1.5 if triple else 2.0
     cells = (scene.seut.bBox_X, scene.seut.bBox_Y, scene.seut.bBox_Z)

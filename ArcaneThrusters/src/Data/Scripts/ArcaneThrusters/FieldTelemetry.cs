@@ -82,8 +82,6 @@ namespace ArcaneThrusters
             if (charger != null) charger.ShowReading(snapshot);
             var engine = entity.GameLogic == null ? null : entity.GameLogic.GetAs<PlasmaDrive>();
             if (engine != null) engine.ShowReading(snapshot);
-            var thermal = entity.GameLogic == null ? null : entity.GameLogic.GetAs<ThermalDrive>();
-            if (thermal != null) thermal.ShowReading(snapshot);
         }
 
         protected override void UnloadData()

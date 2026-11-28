@@ -8,7 +8,7 @@
       </Id>
       <DisplayName>Arcane Vacuum Triple (Exposed)</DisplayName>
       <Icon>Textures/GUI/Icons/ArcaneThrusters/ArcaneThrusters_VacuumLG.dds</Icon>
-      <Description>Hydrogen rocket for orbital transfers. Delivers 8.64 MN in vacuum and 5.76 MN in dense air. Exposed rear mount.</Description>
+      <Description>Hydrogen rocket for orbital transfers. Delivers 8.64 MN in vacuum and 5.76 MN in dense air. Connected plasma storage adds up to 50% while the pilot holds Sprint. Exposed rear mount.</Description>
       <CubeSize>Large</CubeSize>
       <BlockTopology>TriangleMesh</BlockTopology>
       <Size x="3" y="3" z="3"/>
@@ -115,7 +115,7 @@
       </Id>
       <DisplayName>Arcane Vacuum Triple (Hull Mount)</DisplayName>
       <Icon>Textures/GUI/Icons/ArcaneThrusters/ArcaneThrusters_VacuumLG_Hull.dds</Icon>
-      <Description>Hydrogen rocket for orbital transfers. Delivers 8.64 MN in vacuum and 5.76 MN in dense air. Fully welded casing seals against armor.</Description>
+      <Description>Hydrogen rocket for orbital transfers. Delivers 8.64 MN in vacuum and 5.76 MN in dense air. Connected plasma storage adds up to 50% while the pilot holds Sprint. Fully welded casing seals against armor.</Description>
       <CubeSize>Large</CubeSize>
       <BlockTopology>TriangleMesh</BlockTopology>
       <Size x="3" y="3" z="4"/>
@@ -222,7 +222,7 @@
       </Id>
       <DisplayName>Arcane Atmospheric Lander (Exposed)</DisplayName>
       <Icon>Textures/GUI/Icons/ArcaneThrusters/ArcaneThrusters_AtmosphericLG.dds</Icon>
-      <Description>Hydrogen rocket for lift and braking in dense air. Delivers 8.64 MN in dense air and 5.76 MN in vacuum. Exposed rear mount.</Description>
+      <Description>Hydrogen rocket for lift and braking in dense air. Delivers 8.64 MN in dense air and 5.76 MN in vacuum. Connected plasma storage adds up to 50% while the pilot holds Sprint. Exposed rear mount.</Description>
       <CubeSize>Large</CubeSize>
       <BlockTopology>TriangleMesh</BlockTopology>
       <Size x="3" y="3" z="2"/>
@@ -329,7 +329,7 @@
       </Id>
       <DisplayName>Arcane Atmospheric Lander (Hull Mount)</DisplayName>
       <Icon>Textures/GUI/Icons/ArcaneThrusters/ArcaneThrusters_AtmosphericLG_Hull.dds</Icon>
-      <Description>Hydrogen rocket for lift and braking in dense air. Delivers 8.64 MN in dense air and 5.76 MN in vacuum. Fully welded casing seals against armor.</Description>
+      <Description>Hydrogen rocket for lift and braking in dense air. Delivers 8.64 MN in dense air and 5.76 MN in vacuum. Connected plasma storage adds up to 50% while the pilot holds Sprint. Fully welded casing seals against armor.</Description>
       <CubeSize>Large</CubeSize>
       <BlockTopology>TriangleMesh</BlockTopology>
       <Size x="3" y="3" z="2"/>

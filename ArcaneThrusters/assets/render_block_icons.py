@@ -30,10 +30,7 @@ def render(source, output):
 
     name = source.seut.subtypeId
     toward_camera = Vector((1.0, -1.45, .74))
-    if "DrivePriority" in name:
-        # See the duplex face and the pump deck from the pipefitter's side.
-        toward_camera = Vector((1.35, 1.1, .8))
-    elif "Tank" in name or "Charger" in name:
+    if "Tank" in name or "Charger" in name:
         toward_camera = Vector((1.05, -1.7, .9))
     rotation = (-toward_camera).to_track_quat("-Z", "Y")
     view = rotation.inverted()

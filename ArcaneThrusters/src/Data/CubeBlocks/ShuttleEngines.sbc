@@ -8,7 +8,7 @@
       </Id>
       <DisplayName>Arcane Shuttle Main (Exposed)</DisplayName>
       <Icon>Textures/GUI/Icons/ArcaneThrusters/ArcaneThrusters_DualModeThrusterSG.dds</Icon>
-      <Description>Open engine mount for external installation. The rear small conveyor feeds hydrogen for 480 kN. Connected plasma storage raises peak thrust to 720 kN.</Description>
+      <Description>Open engine mount for external installation. The rear small conveyor feeds hydrogen for 480 kN. Connected plasma storage raises peak thrust to 720 kN while the pilot holds Sprint.</Description>
       <CubeSize>Small</CubeSize>
       <BlockTopology>TriangleMesh</BlockTopology>
       <Size x="3" y="3" z="5" />
@@ -111,7 +111,7 @@
       </Id>
       <DisplayName>Arcane Shuttle Main (Hull Mount)</DisplayName>
       <Icon>Textures/GUI/Icons/ArcaneThrusters/ArcaneThrusters_DualModeThrusterSG_Hull.dds</Icon>
-      <Description>Fully welded casing seals adjacent hull cells. The rear small conveyor feeds hydrogen for 480 kN. Connected plasma storage raises peak thrust to 720 kN.</Description>
+      <Description>Fully welded casing seals adjacent hull cells. The rear small conveyor feeds hydrogen for 480 kN. Connected plasma storage raises peak thrust to 720 kN while the pilot holds Sprint.</Description>
       <CubeSize>Small</CubeSize>
       <BlockTopology>TriangleMesh</BlockTopology>
       <Size x="3" y="3" z="5" />

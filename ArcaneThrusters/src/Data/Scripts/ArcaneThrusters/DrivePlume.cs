@@ -33,8 +33,7 @@ namespace ArcaneThrusters
         "ArcaneThrusters_DualModeThrusterSG", "ArcaneThrusters_DualModeThrusterSG_Hull",
         "ArcaneThrusters_DualModeThrusterLG", "ArcaneThrusters_DualModeThrusterLG_Hull",
         "ArcaneThrusters_VacuumLG", "ArcaneThrusters_VacuumLG_Hull",
-        "ArcaneThrusters_AtmosphericLG", "ArcaneThrusters_AtmosphericLG_Hull",
-        "ArcaneThrusters_DrivePriorityLG", "ArcaneThrusters_DrivePriorityLG_Hull")]
+        "ArcaneThrusters_AtmosphericLG", "ArcaneThrusters_AtmosphericLG_Hull")]
     public sealed class DrivePlume : MyGameLogicComponent
     {
         private static readonly MyStringId Envelope = MyStringId.GetOrCompute("ArcaneThrusters_Envelope");
@@ -42,14 +41,11 @@ namespace ArcaneThrusters
         private static readonly MyStringId Mouth = MyStringId.GetOrCompute("ArcaneThrusters_Mouth");
         private static readonly Vector4 Hydrogen = new Vector4(.10f, .51f, 1f, 1f);
         private static readonly Vector4 Plasma = new Vector4(.56f, .11f, 1f, 1f);
-        private static readonly Vector4 Thermal = new Vector4(1f, .34f, .055f, 1f);
         private static readonly Vector4 CoolCore = new Vector4(.66f, .94f, 1f, 1f);
-        private static readonly Vector4 HotCore = new Vector4(1f, .84f, .48f, 1f);
         private readonly List<Matrix> markers = new List<Matrix>(3);
         private IMyThrust engine;
         private IMyModel model;
         private NozzleGimbal gimbal;
-        private bool thermal;
         private int paidFrame = -1000;
         private float paidFraction;
         private int nextDensitySample;
@@ -62,7 +58,6 @@ namespace ArcaneThrusters
             engine = (IMyThrust)Entity;
             if (MyAPIGateway.Utilities.IsDedicated || engine.CubeGrid.Physics == null) return;
             gimbal = engine.GameLogic.GetAs<NozzleGimbal>();
-            thermal = engine.GameLogic.GetAs<ThermalDrive>() != null;
             PlumeRenderer.Engines.Add(this);
         }
 
@@ -84,7 +79,7 @@ namespace ArcaneThrusters
             // Local burns are sampled per tick. Peers receive the existing one-second field readings.
             float paid = MyAPIGateway.Session.GameplayFrameCounter - paidFrame <= (MyAPIGateway.Multiplayer.IsServer ? 1 : 120)
                 ? paidFraction : 0;
-            float power = thermal ? paid : engine.MaxEffectiveThrust > 0
+            float power = engine.MaxEffectiveThrust > 0
                 ? MathHelper.Clamp(engine.CurrentThrust / engine.MaxEffectiveThrust, 0f, 1f) : 0;
             if (power <= .001f) return;
 
@@ -102,8 +97,8 @@ namespace ArcaneThrusters
                 }
             }
 
-            Vector4 tint = thermal ? Thermal : Vector4.Lerp(Hydrogen, Plasma, paid);
-            Vector4 core = thermal ? HotCore : CoolCore;
+            Vector4 tint = Vector4.Lerp(Hydrogen, Plasma, paid);
+            Vector4 core = CoolCore;
             float light = (float)Math.Sqrt(power);
             int frame = MyAPIGateway.Session.GameplayFrameCounter;
             if (frame >= nextDensitySample)

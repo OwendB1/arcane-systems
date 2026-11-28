@@ -446,64 +446,6 @@ def ship_distributor(p, half, root, level):
         rail.rotation_euler.x = a
 
 
-def thermal_exchangers(p, half, root, bells, level):
-    # A shallow two-tier casting feeds the lower pair and the upper engine at the bulkhead.
-    rear = -half + 0.24
-    p.box("Lower inlet chest", (rear + 0.20, 0, -1.04), (0.40, 5.78, 2.60), CAST, 0.14)
-    p.box("Upper inlet chest", (rear + 0.18, 0, 0.99), (0.36, 2.18, 3.78), CAST, 0.13)
-    p.box("Duplex inlet seat", (rear + 0.18, 2.44, 0.17), (0.36, 1.11, 1.31), STEEL, 0.10)
-    for y, z in bells:
-        seat = rear + (0.33 if z > 0 else 0.37)
-        end = root - 1.44
-        # A short, finned socket bolts the pump housing straight to the manifold face.
-        stations = [
-            (seat, 0.93, 0.26),
-            (seat + 0.09, 0.93, 0.26),
-            (seat + 0.15, 0.65, 0.29),
-            (end - 0.33, 0.65, 0.29),
-            (end - 0.12, 0.53, 0.26),
-            (end, 0.49, 0.26),
-        ]
-        assert all(a[0] < b[0] for a, b in pairwise(stations))
-        verts = [(x, a, b) for x, width, clip in stations for a, b in square(y, z, width, clip)]
-        faces = [
-            (8 * j + i, 8 * j + (i + 1) % 8, 8 * (j + 1) + (i + 1) % 8, 8 * (j + 1) + i)
-            for j in range(len(stations) - 1)
-            for i in range(8)
-        ]
-        faces += [tuple(reversed(range(8))), tuple(range(len(verts) - 8, len(verts)))]
-        p.mesh("Exchanger casting", verts, faces, CAST)
-        # Use the free flats beside the scroll for the removable finned covers.
-        for side in (-1, 1):
-            normal = Vector((0, 0, side) if z > 0 else (0, side, 0))
-            rotation = math.pi / 2 if z > 0 else 0.0
-            start, stop = seat + 0.18, end - 0.36
-            center = Vector(((start + stop) / 2, y, z))
-            cover = p.box(
-                "Exchanger cover", center + normal * 0.66, (stop - start + 0.10, 0.10, 0.67), DARK, 0.03
-            )
-            cover.rotation_euler.x = rotation
-            count = (5, 4, 3)[level]
-            for j in range(count):
-                x = start + j * (stop - start) / (count - 1)
-                fin = p.box(
-                    "Exchanger fin", Vector((x, y, z)) + normal * 0.74, (0.04, 0.13, 0.61), STEEL, 0.016
-                )
-                fin.rotation_euler.x = rotation
-        if level < 2:
-            for sy in (-1, 1):
-                for sz in (-1, 1):
-                    dy, dz = y + sy * 0.75, z + sz * 0.75
-                    p.cylinder(
-                        "Exchanger foot bolt",
-                        (seat + 0.07, dy, dz),
-                        (seat + 0.135, dy, dz),
-                        0.081,
-                        STEEL,
-                        6,
-                    )
-
-
 def hydrogen_manifold(p, half, root, bells, level):
     """The central conveyor feeds a squat collector with three pump takeoffs."""
     rear = -half + 0.25
@@ -525,8 +467,6 @@ def machinery(p, family, half, bells, root, level):
     sectors = (48, 32, 20)[level]
     if family == "vacuum":
         hydrogen_manifold(p, half, root, bells, level)
-    elif family == "thermal":
-        thermal_exchangers(p, half, root, bells, level)
     else:
         ship_distributor(p, half, root, level)
     for y, z in bells:
@@ -574,12 +514,9 @@ def machinery(p, family, half, bells, root, level):
 
 
 def back(p, half, family, hull, level, port, bells):
-    thermal = family == "thermal"
     start = -half
     edge = 3.75 if hull else 3.55
     holes = [square(0, 0, 0.68)]
-    if thermal:
-        holes.append(square(2.5, 0, 0.98, 0.08))
     if family == "vacuum":
         # Solid clean-out covers sit inside these recesses, flush with the mounting plane.
         holes.extend(drive["circle"](y, z, 0.56, (32, 24, 16)[level]) for y, z in bells)
@@ -602,17 +539,6 @@ def back(p, half, family, hull, level, port, bells):
     p.col.objects.link(face)
     face.name = p.name + " / Large conveyor face"
     face.matrix_world = pose
-    if thermal:
-        p.port("Drive duplex", (start, 2.5, 0), (-1, 0, 0), "PRIMARY")
-        for sign in (-1, 1):
-            p.cylinder(
-                "Duplex bore backing",
-                (start + 0.22, 2.5, sign * 0.46),
-                (start + 0.34, 2.5, sign * 0.46),
-                0.31,
-                DARK,
-                24,
-            )
     if family == "vacuum":
         for y, z in bells:
             sides = (32, 24, 16)[level]
@@ -776,14 +702,14 @@ def casing(p, half, bells, lip, radial, level):
 
 
 def build(family, mount):
-    if family not in ("main", "thermal", "vacuum", "atmospheric") or mount not in ("open", "hull"):
-        raise ValueError("Expected main|thermal|vacuum|atmospheric and open|hull")
+    if family not in ("main", "vacuum", "atmospheric") or mount not in ("open", "hull"):
+        raise ValueError("Expected main|vacuum|atmospheric and open|hull")
     if bpy.data.filepath or list(bpy.data.scenes.keys()) != ["Scene"]:
         raise RuntimeError("Build from a fresh Blender scene")
     stock = bpy.context.scene
-    triple = family in ("thermal", "vacuum")
+    triple = family == "vacuum"
     hull = mount == "hull"
-    subtype = {"main": "DualModeThrusterLG", "thermal": "DrivePriorityLG", "vacuum": "VacuumLG", "atmospheric": "AtmosphericLG"}[family]
+    subtype = {"main": "DualModeThrusterLG", "vacuum": "VacuumLG", "atmospheric": "AtmosphericLG"}[family]
     name = "ArcaneThrusters_" + subtype + ("_Hull" if hull else "")
     half = 5.0 if triple and hull else 3.75
     radial, length = (2.43, 2.65) if triple else (4.52, 3.38)
