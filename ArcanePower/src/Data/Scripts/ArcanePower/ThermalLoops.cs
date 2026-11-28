@@ -13,7 +13,9 @@ namespace ArcanePower
         [ProtoMember(4)] public double NetMW;
         [ProtoMember(5)] public double CoolingMW;
         // ProtoMember(6) was duplicate cooling-load telemetry; never reuse.
-        public double RequiredCoolingMW { get { return Math.Max(0, OutputMW - RecoveredMW); } }
+        // Propulsion removes live heat before the turbine (lower output) and draws
+        // only post-rejection backlog, so it never offsets the turbine's cooling load.
+        public double RequiredCoolingMW { get { return OutputMW; } }
         [ProtoMember(7)] public string Diagnostic = "Connect one turbine and cooling; cap unused pipe mouths";
         [ProtoMember(8)] public double ExcessMJ;
         [ProtoMember(9)] public double OutputMW;
@@ -22,6 +24,8 @@ namespace ArcanePower
         [ProtoMember(12)] public double RejectedMW;
         [ProtoMember(13)] public double PotentialCoolingMW;
 
+        // Propulsion heat this frame: backlog the coolers could not remove, and live
+        // circuit heat diverted ahead of the turbine. Names kept for save compatibility.
         [ProtoMember(14)] public double RecoveredMW;
         [ProtoMember(15)] public double DriveInputMW;
 

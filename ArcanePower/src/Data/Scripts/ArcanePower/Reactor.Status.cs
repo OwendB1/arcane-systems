@@ -109,8 +109,9 @@ namespace ArcanePower
                         Row(text, "Circuit " + (i + 1), (loop.Connected ? "Ready" : "Unavailable")
                             + " / valve " + ((valves & (1 << i)) != 0 ? "open" : "closed"),
                             loop.Connected ? "white" : "yellow");
-                        if (loop.RecoveredMW > .001) Row(text, "Recovered for plasma", Power(loop.RecoveredMW));
-                        if (loop.DriveInputMW > .001) Row(text, "Diverted to Drive Priority", Power(loop.DriveInputMW) + " thermal");
+                        if (loop.RecoveredMW > .001) Row(text, "Plasma charging, backlog", Power(loop.RecoveredMW) + " thermal");
+                        if (loop.DriveInputMW > .001) Row(text, "Plasma charging, live heat", Power(loop.DriveInputMW) + " thermal / up to "
+                            + Power(loop.DriveInputMW * ThermalMath.BraytonEfficiency) + " electrical");
                         Line(text, "muted", loop.Diagnostic + " / output " + Power(loop.OutputMW) + " / " + Power(loop.NetMW) + " / cooling " + Power(loop.CoolingMW) + " / backlog " + Energy(loop.ExcessMJ));
                     }
                 }

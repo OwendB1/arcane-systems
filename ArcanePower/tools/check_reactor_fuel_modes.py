@@ -10,6 +10,12 @@ SRC = ROOT / 'ArcanePower/src/Data/Scripts/ArcanePower'
 GAME = Path.home() / '.local/share/Steam/steamapps/common/SpaceEngineers/Bin64'
 
 
+def charger_rating():
+    """The production charger rating line, so the checks follow the shipped constant."""
+    source = (SRC / 'ThermalSession.Propulsion.cs').read_text()
+    return next(line for line in source.splitlines() if 'const double ChargerMJ' in line) + '\n'
+
+
 def member(file, signature):
     source = (SRC / file).read_text()
     start = source.index(signature)
@@ -59,8 +65,10 @@ fixture = fixture.replace('// PRODUCTION_MEMBERS', members).replace('// PRODUCTI
 fixture = fixture.replace('/* TERMINAL_GATE */', gate)
 fixture = fixture.replace('// PRODUCTION_LOOPS', ''.join(member('ThermalSession.Loops.cs', signature)
     for signature in ('private void AdvanceLoops(', 'private static void MigrateMachineHeat('))
-    + member('ThermalSession.Propulsion.cs', 'private void AllocateDrive(')
-    + member('ThermalSession.Propulsion.cs', 'private void RecoverHeat(')
+    + member('ThermalSession.Propulsion.cs', 'private bool IsPropulsion(')
+    + member('ThermalSession.Propulsion.cs', 'private void AllocatePropulsion(')
+    + member('ThermalSession.Propulsion.cs', 'private static double Checked(')
+    + charger_rating()
     + member('ThermalSession.cs', 'private static void InvalidateCircuits(')
     + member('ThermalSession.Radiators.cs', 'private static void LinkRadiators()')
     + member('ThermalFlowVisuals.cs', 'private void CapturePlantFlow('))

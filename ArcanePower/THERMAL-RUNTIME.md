@@ -7,8 +7,8 @@ Live SE world validation remains pending; native and kernel checks are recorded
 in the [delivery summary](validation/thermal-models/delivery-check.json).
 
 Each public thermal block references a distinct 512 px DDS icon rendered from its
-production main model; compatibility aliases reuse the canonical icon. Adapter
-badges distinguish roll/reactor transitions, and tier II marks upgraded machinery.
+production main model; compatibility aliases reuse the canonical icon. Pipe
+fitting icons carry no legend; tier II marks upgraded machinery.
 `assets/render_thermal_icons.py` maintains the source PNGs; the existing DDS
 converter applies sRGB BC7 compression, mipmaps and premultiplied icon alpha.
 `tools/check_block_catalog.py` checks every block, including hidden legacy and
@@ -677,15 +677,25 @@ pass. Temporary test logs are pruned after recording these results.
 
 ### Arcane Thrusters integration
 
-A recovery charger attaches to one Brayton circuit through its duplex flange.
-The server offers up to 250 MJ/s from that circuit’s cooling backlog before
-radiator rejection. The charger returns the energy used for accepted plasma.
-Unused heat stays in the circuit, including during shutdown. The circuit
-reports the recovered MW separately from radiator rejection.
+Recovery chargers are the only Arcane Thrusters endpoint. Each attaches to one
+Brayton circuit through its duplex flange and stores circuit heat as plasma for
+any Arcane engine. Every charger follows one rule, applied after the circuit's
+coolers have rejected what they can:
 
-Drive Priority draws from a running circuit’s paid reactor allocation before
-the turbine receives its grant. The engine spends only the share it can use
-with connected hydrogen and thrust override. The turbine can use the balance.
-At full demand the tested drive diverted 1 GW, reducing measured plant output
-by 0.8 GW. Direct propulsion creates no turbine cooling demand. [Flight and
-plant measurements](../ArcaneThrusters/README.md#propulsion-acceptance)
+1. The circuit's remaining backlog is offered first. This includes heat retained
+   during shutdown, so charging can relieve an under-cooled or cooling circuit.
+2. While the reactor runs, live heat follows from the circuit's paid grant ahead
+   of the turbine. The turbine keeps only the balance, so 1 GW to charging costs
+   up to 0.8 GW of electricity. Charging creates no turbine cooling demand, and
+   required cooling stays equal to turbine output.
+
+Each charger receives one combined offer per frame, in circuit order, up to its
+1 GW rating. Heat is reserved before calling the other mod, and a charger that
+returns more than offered, or a non-finite value, raises an accounting fault.
+Unused backlog returns to the circuit and unused live heat stays with the
+turbine. The status display reports backlog and live charging heat per circuit,
+with the electricity forgone. The exchange rate into thrust belongs to Arcane
+Thrusters: 1 MJ per litre of plasma, returned at 2 MN per GW.
+`tools/check_propulsion_allocation.py` runs the production rule against
+doubles. [Thrusters integration and older flight
+measurements](../ArcaneThrusters/README.md#integration-with-arcane-power)

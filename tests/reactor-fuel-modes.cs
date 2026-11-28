@@ -803,7 +803,7 @@ static class ThermalPipeJoint {internal static List<ThermalEndpoint> Snapshot(lo
 class ThermalSession {
  // This fixture runs the base mod with no registered propulsion blocks.
  readonly Dictionary<long,Tuple<Block,Func<double,double>>> propulsion=new Dictionary<long,Tuple<Block,Func<double,double>>>();
- readonly ThermalModel Charger=new ThermalModel(),OpenDrive=new ThermalModel(),HullDrive=new ThermalModel();
+ readonly ThermalModel Charger=new ThermalModel();
  void AddPropulsionPorts(List<ThermalEndpoint> nodes,HashSet<long> grids,long owner){}
  internal static Dictionary<long,ThermalBlock> Blocks=new Dictionary<long,ThermalBlock>();
  internal static Dictionary<long,ThermalCircuitCache> circuitGraphs=new Dictionary<long,ThermalCircuitCache>();

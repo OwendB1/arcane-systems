@@ -15,17 +15,10 @@ namespace ArcanePower
         private static readonly ThermalModel Charger = Socket("ArcaneThrusters_RecoveryChargerLG",
             new Vector3(3.75f, 0, 0), Vector3.Right);
 
-        private static readonly ThermalModel OpenDrive = Socket("ArcaneThrusters_DrivePriorityLG",
-            new Vector3(-2.5f, 0, 3.75f), Vector3.Backward);
-        private static readonly ThermalModel HullDrive = Socket("ArcaneThrusters_DrivePriorityLG_Hull",
-            new Vector3(-2.5f, 0, 5f), Vector3.Backward);
-
+        // Reactor heat reaches Arcane Thrusters only through recovery chargers,
+        // which store it as plasma for any engine.
         private static ThermalModel ModelFor(string subtype)
-        {
-            if (subtype == Charger.Subtype) return Charger;
-            if (subtype == OpenDrive.Subtype) return OpenDrive;
-            return subtype == HullDrive.Subtype ? HullDrive : null;
-        }
+        { return subtype == Charger.Subtype ? Charger : null; }
 
         private static ThermalModel Socket(string subtype, Vector3 position, Vector3 normal)
         {
@@ -57,33 +50,49 @@ namespace ArcanePower
             }
         }
 
-        private void AllocateDrive(Reactor source, ThermalConnections circuit, ref ThermalOutputGrant grant)
+        private bool IsPropulsion(ThermalModel model) { return model == Charger; }
+
+        // One rule for every charger on a circuit: heat the coolers could not
+        // remove (backlog, including cooldown heat) is offered first, then live
+        // circuit heat ahead of the turbine. Live heat is paid fuel and is no longer
+        // available to the turbine, so propulsion trades electricity for thrust.
+        // Each charger receives one combined offer per frame, up to its rating.
+        private void AllocatePropulsion(Reactor source, ThermalConnections circuit, ThermalLoopState loop,
+            ref ThermalOutputGrant grant)
         {
-            if (grant == null) return;
             foreach (var endpoint in circuit.Nodes)
             {
-                if (endpoint.Model != OpenDrive && endpoint.Model != HullDrive) continue;
-                var load = propulsion[endpoint.Id];
-                grant = source.DivertPropulsion(grant, load.Item2);
+                if (!IsPropulsion(endpoint.Model)) continue;
+                var load = propulsion[endpoint.Id].Item2;
+                const double cap = ChargerMJ;
+                // Reserve before calling the other mod. A failed call must never
+                // allow the same MJ to be offered to a second endpoint.
+                double backlog = Math.Min(loop.ExcessMJ, cap);
+                loop.ExcessMJ -= backlog;
+                double fromBacklog = 0;
+                if (grant != null && cap > backlog)
+                {
+                    grant = source.DivertPropulsion(grant, live =>
+                    {
+                        double offered = backlog + Math.Min(live, cap - backlog);
+                        double used = Checked(load(offered), offered);
+                        fromBacklog = Math.Min(used, backlog);
+                        return used - fromBacklog;
+                    });
+                }
+                else if (backlog > 0) fromBacklog = Checked(load(backlog), backlog);
+                loop.ExcessMJ += backlog - fromBacklog;
+                loop.RecoveredMW += fromBacklog * 60;
             }
         }
 
-        private void RecoverHeat(ThermalConnections circuit, ThermalLoopState loop)
+        private const double ChargerMJ = 1000.0 / 60;
+
+        private static double Checked(double used, double offered)
         {
-            foreach (var endpoint in circuit.Nodes)
-            {
-                if (endpoint.Model != Charger) continue;
-                var load = propulsion[endpoint.Id];
-                // Reserve before calling the other mod. A failed transfer must never
-                // allow the same MJ to be spent on a second charger after an exception.
-                double offered = Math.Min(loop.ExcessMJ, 250.0 / 60);
-                loop.ExcessMJ -= offered;
-                double used = load.Item2(offered);
-                if (!ThermalMath.Finite(used) || used < 0 || used > offered)
-                    throw new InvalidOperationException("Recovery charger exceeded its heat offer");
-                loop.ExcessMJ += offered - used;
-                loop.RecoveredMW += used * 60;
-            }
+            if (!ThermalMath.Finite(used) || used < 0 || used > offered)
+                throw new InvalidOperationException("Propulsion endpoint exceeded its heat offer");
+            return used;
         }
     }
 }

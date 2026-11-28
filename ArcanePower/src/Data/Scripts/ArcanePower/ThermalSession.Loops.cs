@@ -109,8 +109,6 @@ namespace ArcanePower
                     loop.PotentialCoolingMW += potential;
                     if (cooler.CoolingPowered) loop.CoolingMW += potential;
                 }
-                RecoverHeat(circuit, loop);
-                state.RequiredCoolingMW -= Math.Min(loop.OutputMW, loop.RecoveredMW);
                 double rejected = ThermalMath.CoolCircuit(loop, loop.CoolingMW);
                 state.CoolingMW += loop.CoolingMW;
                 state.RejectedMW += rejected;
@@ -124,10 +122,12 @@ namespace ArcanePower
                     ? "Cooling below output; cooling backlog is accumulating"
                     : loop.CoolingMW + .001 < loop.NetMW
                     ? "Ready at current load; cooling below maximum output" : plan.Limit;
+                // Propulsion runs after rejection, so it only receives backlog the
+                // coolers could not remove, then live heat while the reactor runs.
+                ThermalOutputGrant grant = running ? source.ReserveThermalOutput(loop, plan.AcceptedMW, plan.Efficiency) : null;
+                AllocatePropulsion(source, circuit, loop, ref grant);
                 if (running)
                 {
-                    var grant = source.ReserveThermalOutput(loop, plan.AcceptedMW, plan.Efficiency);
-                    AllocateDrive(source, circuit, ref grant);
                     host.OutputGrant = grant;
                     host.OutputGrantMW = host.OutputGrant == null ? 0 : host.OutputGrant.MaximumMW;
                 }
