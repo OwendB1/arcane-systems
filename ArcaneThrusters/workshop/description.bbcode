@@ -1,0 +1,98 @@
+[img]https://i.imgur.com/fVVaDCS.gif[/img]
+[i]If you enjoy this mod, please rate it! Thank you.[/i]
+
+[i]The reactor makes more heat than the radiators want.
+The engineers found somewhere to put it.
+It points backwards.[/i]
+
+You have learned how to make power. You have learned how to store it.
+[b]Now learn how to leave with it.[/b]
+
+Every engine flies on ordinary hydrogen. Spend reactor heat to charge that hydrogen into plasma, and every engine burns harder. A carrier charges the fuel and can keep burning as long as its reactor runs. A shuttle carries a finite charge away. The charger sets the rate you can sustain; the tank sets how long you can exceed it.
+
+[h2]The Engines[/h2]
+
+Open [b]G > Arcane Systems[/b] and scroll the Ship Main tile marked [b]+[/b] for every variant. Each engine has an [b]exposed[/b] mount and a sealed [b]hull[/b] mount.
+
+[table]
+[tr][th]Engine[/th][th]Grid[/th][th]Thrust[/th][/tr]
+[tr][td]Shuttle Main[/td][td]Small, 3x3x5[/td][td]480 kN hydrogen / 720 kN plasma[/td][/tr]
+[tr][td]Ship Main[/td][td]Large, 3x3x3[/td][td]7.2 MN hydrogen / 10.8 MN plasma[/td][/tr]
+[tr][td]Vacuum Triple[/td][td]Large, 3x3x3 / 3x3x4[/td][td]8.64 MN vacuum / 5.76 MN dense air[/td][/tr]
+[tr][td]Atmospheric Lander[/td][td]Large, 3x3x2[/td][td]5.76 MN vacuum / 8.64 MN dense air[/td][/tr]
+[/table]
+
+[list]
+[*][b]Every engine boosts on plasma[/b]: hold your boost input (Shift by default; any key, button or trigger) while piloting for up to +50%
+[*]Exposed large-grid bells [b]gimbal with your steering[/b]; the plume follows the nozzle
+[*]Vacuum and atmospheric specialists blend their thrust continuously with local air density
+[*]Hull mounts are airtight when fully welded
+[*]Models, collision, three weld stages and two distance models for every block
+[/list]
+
+[h2]Charge the Hydrogen[/h2]
+
+The [b]Plasma Recovery Charger[/b] (large grid, 3x1x1) sits on one Arcane Power Brayton circuit and adds grid electricity to ionize the hydrogen: [b]1,000 L/s for 1 GW of circuit heat and 20 MW of power[/b]. A hot circuit in cooldown keeps charging from its retained heat.
+
+[list]
+[*][b]Plasma Charge Tanks[/b]: 500,000 L large grid, 50,000 L small grid
+[*]Plasma needs a [b]powered confinement field[/b]. Docked craft use shore power; after undocking, batteries or a generator must hold it
+[*]Lose field power and a hold timer starts. When it expires, plasma cools back into hydrogen. Restore power to keep the rest
+[*]Connectors carry plasma between carrier and shuttle like any gas
+[/list]
+
+[h2]One Heat Economy[/h2]
+
+Reactor heat reaches your engines one way: as plasma. Every charger draws from its circuit by one rule:
+[olist]
+[*][b]Backlog first[/b]: heat your coolers could not remove, including cooldown heat. Free, and it relieves an overloaded circuit.
+[*][b]Then live heat[/b]: heat the turbine would have turned into electricity. 1 GW to charging costs up to 0.8 GW of power.
+[/olist]
+One exchange rate: [b]circuit heat gives 2 MN per GW at the nozzle[/b]. Two chargers sustain a ship main's full boost. The reactor display shows what each circuit spends on charging.
+
+[b]Every gigawatt you push out of the bells is a gigawatt your ship no longer has.[/b]
+
+[h2]Spend It[/h2]
+
+Fly on hydrogen as usual. Hold [b]boost[/b] in the cockpit (Sprint/Shift by default) and every engine firing in the direction you push blends in plasma for up to half again its thrust: [b]+240 kN at 120 L/s[/b] for the shuttle main, [b]+3.6 MN at 1,800 L/s[/b] for the ship main. The vacuum and atmospheric specialists boost on whatever thrust their nozzle has at the local air density. One full shuttle tank holds about [b]seven minutes[/b] of full boost; bring enough hydrogen to use it. When plasma runs dry, the engine falls back to hydrogen thrust, dampeners included.
+
+Type [b]/at boost bind[/b] and press any key, gamepad button or trigger to record your own boost input. Gamepad players are prompted to choose one the first time they fly. [b]/at boost reset[/b] restores Sprint.
+
+Select [b]Scripts > Arcane Plasma Endurance[/b] on a cockpit screen or LCD for added thrust, draw and burn time remaining.
+
+[h2]Read the Exhaust[/h2]
+
+[list]
+[*][b]Ice blue[/b]: ordinary hydrogen
+[*][b]Violet with a pale core[/b]: plasma boost
+[/list]
+
+Shock diamonds stay tight and bright in dense air and soften into a broad jet in vacuum. At low throttle the jet is short and diffuse; at full throttle it reaches about eight nozzle diameters.
+
+[h2]Getting Started[/h2]
+
+[olist]
+[*]Enable Arcane Thrusters and Arcane Power in an experimental world.
+[*]On a large-grid carrier, fit the charger's duplex flange to a complete Brayton circuit. Feed hydrogen to its conveyor end and connect a plasma tank.
+[*]Enable Stockpile on the charger. Lock the shuttle's connector and enable Stockpile on its tank to fill it.
+[*]Turn Stockpile off, carry hydrogen and battery power, and undock.
+[*]Hold boost (Shift) while you thrust and watch the plume turn violet. Gamepad players record a button when prompted.
+[/olist]
+
+[h2]Compatibility and Development[/h2]
+
+Hydrogen flight works on its own. [b]Arcane Power[/b] is required for plasma charging. Ship Core Framework thruster modifiers apply to both hydrogen and plasma thrust.
+
+[b]Alpha:[/b] balance values are initial and recipes are provisional. Charging, boost, fallback and connector transfer have been flown in offline survival and on a dedicated server with an independent client.
+
+[h2]Documentation and Support[/h2]
+
+[url=https://github.com/OwendB1/arcane-systems/blob/main/ArcaneThrusters/README.md]Engine roster, charging and flight guide[/url]
+[url=https://github.com/OwendB1/arcane-systems/issues]Report bugs on GitHub[/url]
+Join our [url=https://discord.gg/4esE2XuYJZ]Discord[/url].
+
+[h2]Arcane Systems[/h2]
+
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3819727962]Arcane Power[/url] - Industrial reactors, Brayton cooling and energy storage.
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3552605473]Arcane Cores[/url] - Specialized ship and station profiles for Ship Core Framework.
+[url=https://github.com/OwendB1/arcane-systems]Source code and the Arcane Systems project[/url]

@@ -1,0 +1,30 @@
+name: Upload Arcane Thrusters to Steam Workshop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: steam-workshop-upload
+  cancel-in-progress: false
+
+# Publishing is manual until the first public release. Pull requests build and
+# validate the metadata without uploading.
+on:
+  pull_request:
+    paths:
+      - ArcaneThrusters/**
+      - .github/workflows/arcane-thrusters-workshop-upload.yml
+      - .github/workflows/steam-workshop-upload.yml
+      - tests/workshop-publishing.test.mjs
+  workflow_dispatch:
+
+jobs:
+  upload:
+    uses: ./.github/workflows/steam-workshop-upload.yml
+    with:
+      mod_dir: ArcaneThrusters
+      src_dir: ArcaneThrusters/src
+      workshop_dir: ArcaneThrusters/workshop
+      sbmi_profile: main
+      preview_file: thumb.gif
+    secrets: inherit
