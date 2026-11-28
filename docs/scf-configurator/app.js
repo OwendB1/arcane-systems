@@ -1633,7 +1633,7 @@ function renderShipCores() {
       </div>
     </div>
     <div id="core-panel-abilities" data-core-panel="abilities" role="tabpanel" aria-labelledby="core-tab-abilities">
-      <section class="form-section"><h3>Speed boost</h3><p class="muted">Boost speed, duration, and cooldown are configured in the Performance tab's Speed Modifiers.</p>
+      <section class="form-section"><h3>Overspeed</h3><p class="muted">Overspeed limit, duration, and cooldown are configured in the Performance tab's Speed Modifiers.</p>
         <label class="inline">SpeedBoostEnabled <input data-action="core-speedboost" data-c="${coreIndex}" type="checkbox" ${core.speedBoostEnabled ? "checked" : ""}/></label>
       </section>
       <section class="form-section"><h3>Power overclock</h3><p class="muted">Temporary reactor output, recovery time, and optional integrity wear.</p>

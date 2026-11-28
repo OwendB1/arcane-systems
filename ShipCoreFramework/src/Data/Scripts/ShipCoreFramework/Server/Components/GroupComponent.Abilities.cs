@@ -556,7 +556,7 @@ namespace ShipCoreFramework
 
         private void RunBoostDeactivatedSideEffects()
         {
-            Utils.ShowNotification("Boost Disengaged! Cooldown started.");
+            Utils.ShowNotification("Overspeed ended. Cooldown started.");
 
             var representativeGridId = GetRepresentativeGridId();
             if (representativeGridId != 0)
@@ -635,7 +635,7 @@ namespace ShipCoreFramework
             if (!Session.IsServer) return;
             if (!ShipCore.SpeedBoostEnabled)
             {
-                Utils.ShowNotification("Boosting is not allowed on this grid!");
+                Utils.ShowNotification("Overspeed is not allowed on this grid!");
                 return;
             }
 
@@ -644,11 +644,11 @@ namespace ShipCoreFramework
             {
                 if (BoostEnabled)
                 {
-                    rejectedMessage = "Boost Time Remaining:" + (_boostDurationTimer / 60f).ToString("0.0");
+                    rejectedMessage = "Overspeed Time Remaining:" + (_boostDurationTimer / 60f).ToString("0.0");
                 }
                 else if (_boostCooldownTimer > 0f)
                 {
-                    rejectedMessage = "Boost is cooling down! Cooldown Time:" +
+                    rejectedMessage = "Overspeed is cooling down! Cooldown Time:" +
                                       (_boostCooldownTimer / 60f).ToString("0.0");
                 }
                 else
@@ -668,7 +668,7 @@ namespace ShipCoreFramework
                 return;
             }
 
-            Utils.ShowNotification("Boost Engaged!");
+            Utils.ShowNotification("Overspeed engaged!");
             Session.MarkRuntimeStateDirty(this);
 
             if (MainCoreComponent?.GridComponent?.Grid != null)

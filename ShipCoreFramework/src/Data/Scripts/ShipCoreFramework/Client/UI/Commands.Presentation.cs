@@ -468,7 +468,7 @@ namespace ShipCoreFramework
             {
                 body += $"    Max Speed:       {speedmods.MaxSpeed:R}\n";
                 body += $"    Max Angular Vel: {speedmods.MaxAngularVelocity:R} rad/s\n";
-                body += $"    Max Boost Speed: {speedmods.MaxBoost:R}\n";
+                body += $"    Overspeed Limit: {speedmods.MaxBoost:R}\n";
                 if (Session.Config.FrictionSpeedValueMode == FrictionSpeedValueMode.Modifier)
                 {
                     var minModOverride = groupComponent.GetMinimumFrictionSpeedModifierOverride();
@@ -500,8 +500,8 @@ namespace ShipCoreFramework
                     body += $"    Max Friction:    {maxAbs:F1} m/s\n";
                 }
                 body += $"    Friction Decel:  {speedmods.MaximumFrictionDeceleration:R} m/s^2\n";
-                body += $"    Boost Duration:  {speedmods.BoostDuration:R}\n";
-                body += $"    Boost Cooldown:  {speedmods.BoostCoolDown:R}\n";
+                body += $"    Overspeed Time:  {speedmods.BoostDuration:R}\n";
+                body += $"    Overspeed Cool:  {speedmods.BoostCoolDown:R}\n";
             }
             float baseSpeedLimit;
             float effectiveSpeedLimit;

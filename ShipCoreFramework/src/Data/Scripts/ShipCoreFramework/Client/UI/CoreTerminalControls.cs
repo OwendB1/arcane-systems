@@ -79,7 +79,7 @@ namespace ShipCoreFramework
         private static void CreateActions()
         {
             _boostAction = MyAPIGateway.TerminalControls.CreateAction<IMyTerminalBlock>("ShipCore_ActivateBoost");
-            _boostAction.Name = new StringBuilder("Activate Boost");
+            _boostAction.Name = new StringBuilder("Activate Overspeed");
             _boostAction.Icon = @"Textures\BoostButton_Sad_Static.png";
             _boostAction.ValidForGroups = false;
             
@@ -94,7 +94,7 @@ namespace ShipCoreFramework
                 var groupComp = b.GetGroupComponent();
                 if (groupComp == null)
                 {
-                    Utils.ShowChatMessage("Could not trigger boost, main grid group match was not found??");
+                    Utils.ShowChatMessage("Could not trigger overspeed, main grid group match was not found??");
                     return;
                 }
                 

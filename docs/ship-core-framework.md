@@ -17,7 +17,7 @@ Developer guidance for the runtime client/server boundary is in
 - Weighted block limits with per-limit punishment types.
 - Capacity gates for blocks, PCU, mass, beacon requirement, mobility type, and faction size.
 - Speed enforcement with normal hard-cap mode or friction soft-cap mode.
-- Boost, active-defense, and reactor power-overclock abilities.
+- Overspeed (a timed speed-limit raise), active-defense, and reactor power-overclock abilities. Overspeed was called "boost" before; its config fields and API names keep the `Boost` spelling for compatibility.
 - Upgrade modules that modify grid stats, speed values, defense values, and block-limit counts.
 - No-fly zones with either full force-off or limit-specific punishment.
 - Connector-aware limit behavior:
@@ -294,8 +294,8 @@ All values are multipliers. `1` is neutral, below `1` reduces incoming damage, a
 
 | Tag | Type | Meaning | Notes |
 | --- | --- | --- | --- |
-| `SpeedBoostEnabled` | `bool` | Enables boost ability for the core. | Boost top speed uses `SpeedModifiers.MaxBoost`. |
-| `SpeedLimitType` | `Normal` or `Friction` | Selects hard-cap or friction soft-cap speed enforcement. | `Normal` uses direct cap with post-boost ramp down. `Friction` applies deceleration between configured friction speeds. |
+| `SpeedBoostEnabled` | `bool` | Enables the Overspeed ability for the core. | The Overspeed limit uses `SpeedModifiers.MaxBoost`. |
+| `SpeedLimitType` | `Normal` or `Friction` | Selects hard-cap or friction soft-cap speed enforcement. | `Normal` uses direct cap with post-Overspeed ramp down. `Friction` applies deceleration between configured friction speeds. |
 
 ### Speed modifier fields (`<SpeedModifiers>`)
 
@@ -303,9 +303,9 @@ All values are multipliers. `1` is neutral, below `1` reduces incoming damage, a
 | --- | --- | --- |
 | `MaxSpeed` | Base speed multiplier. | Multiplies against world `MaxPossibleSpeedMetersPerSecond`. |
 | `MaxAngularVelocity` | Maximum angular velocity in radians per second. | Values less than or equal to `0` disable the angular velocity cap. Default `0`. |
-| `MaxBoost` | Boost speed multiplier. | Also multiplies against world max speed. |
-| `BoostDuration` | Boost duration in seconds. | Also used for post-boost ramp timing in normal speed mode. |
-| `BoostCoolDown` | Boost cooldown in seconds. | |
+| `MaxBoost` | Overspeed limit multiplier. | Also multiplies against world max speed. |
+| `BoostDuration` | Overspeed duration in seconds. | Also used for post-Overspeed ramp timing in normal speed mode. |
+| `BoostCoolDown` | Overspeed cooldown in seconds. | |
 | `MinimumFrictionSpeedAbsolute` | Friction start speed in m/s. | Used only when world `FrictionSpeedValueMode=Absolute`. |
 | `MaximumFrictionSpeedAbsolute` | Friction max speed in m/s. | Used only when world `FrictionSpeedValueMode=Absolute`. |
 | `MinimumFrictionSpeedModifier` | Friction start speed as world-speed multiplier. | Used only when world `FrictionSpeedValueMode=Modifier`. |
@@ -660,7 +660,7 @@ Programmable blocks can read their own grid group's core state (read-only) throu
 properties on the PB itself. Values describe the whole mechanical grid group the PB is part of.
 
 ```csharp
-float maxSpeed = Me.GetValue<float>("SCF.MaxSpeed");      // current cap in m/s, boost included
+float maxSpeed = Me.GetValue<float>("SCF.MaxSpeed");      // current cap in m/s, Overspeed included
 bool boosting  = Me.GetValue<bool>("SCF.BoostActive");
 var limits = Me.GetValue<Dictionary<string, MyTuple<double, double>>>("SCF.BlockLimits");
 foreach (var limit in limits)
@@ -677,14 +677,14 @@ default (0, `false`, `""` or an empty dictionary).
 | `SCF.HasCore` | `bool` | Group has at least one ship core |
 | `SCF.CoreName` / `SCF.CoreSubtype` | `string` | Active core class (`UniqueName`, `SubtypeId`); the no-core class when `HasCore` is false |
 | `SCF.Deactivated` / `SCF.Ignored` | `bool` | Core deactivated / group ignored by enforcement |
-| `SCF.MaxSpeed` | `float` | Effective max speed in m/s, including boost |
-| `SCF.BaseMaxSpeed` | `float` | Max speed in m/s without boost |
-| `SCF.MaxBoost` | `float` | Boost multiplier |
+| `SCF.MaxSpeed` | `float` | Effective max speed in m/s, including Overspeed |
+| `SCF.BaseMaxSpeed` | `float` | Max speed in m/s without Overspeed |
+| `SCF.MaxBoost` | `float` | Overspeed limit multiplier |
 | `SCF.Blocks` / `SCF.MaxBlocks` | `int` | Block count / effective cap (`<= 0` = no cap) |
 | `SCF.Mass` / `SCF.MaxMass` | `float` | Mass in kg / effective cap (`<= 0` = no cap) |
 | `SCF.PCU` / `SCF.MaxPCU` | `int` | PCU / effective cap (`<= 0` = no cap) |
 | `SCF.PunishSpeed` / `SCF.PunishModifiers` / `SCF.PunishBlocks` | `bool` | Which punishments are active |
-| `SCF.BoostEnabled` / `SCF.DefenseEnabled` | `bool` | Core class supports the ability |
+| `SCF.BoostEnabled` / `SCF.DefenseEnabled` | `bool` | Core class supports Overspeed / active defense |
 | `SCF.BoostActive` / `SCF.DefenseActive` / `SCF.OverclockActive` | `bool` | Ability is running |
 | `SCF.BoostTimeLeft` / `SCF.DefenseTimeLeft` / `SCF.OverclockTimeLeft` | `float` | Seconds of the active ability left |
 | `SCF.BoostCooldown` / `SCF.DefenseCooldown` / `SCF.OverclockCooldown` | `float` | Seconds of cooldown left |

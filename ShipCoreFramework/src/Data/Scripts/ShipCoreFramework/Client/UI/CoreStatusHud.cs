@@ -477,7 +477,7 @@ namespace ShipCoreFramework
                 .Append(currentSpeed.ToString("F0", CultureInfo.InvariantCulture)).Append(White)
                 .Append(" / ").Append(boostActive ? Cyan : White)
                 .Append(effectiveSpeed.ToString("F0", CultureInfo.InvariantCulture)).Append(" m/s");
-            if (boostActive) _text.Append(" [BOOST]");
+            if (boostActive) _text.Append(" [OVERSPEED]");
             _text.AppendLine().Append(White);
 
             if (infoLevel >= 2)
@@ -556,7 +556,7 @@ namespace ShipCoreFramework
                 out powerActive, out powerDuration, out powerCooldown);
 
             if (core.SpeedBoostEnabled)
-                AppendAbility("Boost", boostActive, boostDuration, boostCooldown);
+                AppendAbility("Overspeed", boostActive, boostDuration, boostCooldown);
             if (core.EnableActiveDefenseModifiers)
                 AppendAbility("Active Defense", defenseActive, defenseDuration, defenseCooldown);
             if (core.PowerOverclockEnabled)

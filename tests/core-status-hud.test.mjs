@@ -27,7 +27,7 @@ assert.match(hud, /grid\?\.GetGroupComponent\(\)/);
 assert.match(hud, /group\.HasRuntimeState/);
 assert.match(hud, /group\.Limits\.TryGetValue/);
 assert.match(hud, /group\.EffectiveSpeedLimitMetersPerSecond/);
-assert.match(hud, /AppendAbility\("Boost"/);
+assert.match(hud, /AppendAbility\("Overspeed"/);
 assert.match(hud, /AppendAbility\("Active Defense"/);
 assert.match(hud, /AppendAbility\("Power Increase"/);
 assert.match(hud, /UpdateIntervalTicks = 5;/);
