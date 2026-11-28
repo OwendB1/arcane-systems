@@ -75,6 +75,8 @@ Passive loss continues while disabled or detached.</Description>
         <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyCore_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyCore_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>Z</MirroringY>
+      <MirroringZ>Y</MirroringZ>
       <MountPoints>
         <MountPoint Side="Front" StartX="0" StartY="0" EndX="3" EndY="3" />
         <MountPoint Side="Back" StartX="0" StartY="0" EndX="3" EndY="3" />
@@ -143,6 +145,8 @@ The core sets bank transfer limits and charge mode.</Description>
         <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyCapacity_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyCapacity_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>Z</MirroringY>
+      <MirroringZ>Y</MirroringZ>
       <MountPoints>
         <MountPoint Side="Front" StartX="0" StartY="0" EndX="1" EndY="3" />
         <MountPoint Side="Back" StartX="0" StartY="0" EndX="1" EndY="3" />
@@ -211,6 +215,8 @@ The core sets bank transfer limits and charge mode.</Description>
         <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyCapacityAdvanced_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyCapacityAdvanced_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>Z</MirroringY>
+      <MirroringZ>Y</MirroringZ>
       <MountPoints>
         <MountPoint Side="Front" StartX="0" StartY="0" EndX="1" EndY="3" />
         <MountPoint Side="Back" StartX="0" StartY="0" EndX="1" EndY="3" />
@@ -276,6 +282,8 @@ Does not add capacity. Duplicate transfer modules do not stack.</Description>
         <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyTransfer_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyTransfer_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>Z</MirroringY>
+      <MirroringZ>Y</MirroringZ>
       <MountPoints>
         <MountPoint Side="Front" StartX="0" StartY="0" EndX="1" EndY="3" />
         <MountPoint Side="Back" StartX="0" StartY="0" EndX="1" EndY="3" />
@@ -340,6 +348,8 @@ Does not add capacity. Duplicate transfer modules do not stack.</Description>
         <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyTransferAdvanced_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyTransferAdvanced_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>Z</MirroringY>
+      <MirroringZ>Y</MirroringZ>
       <MountPoints>
         <MountPoint Side="Front" StartX="0" StartY="0" EndX="1" EndY="3" />
         <MountPoint Side="Back" StartX="0" StartY="0" EndX="1" EndY="3" />
@@ -404,6 +414,8 @@ Loss disables unsupported modules without deleting stored charge.</Description>
         <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyStabilizer_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyStabilizer_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>Z</MirroringY>
+      <MirroringZ>Y</MirroringZ>
       <MountPoints>
         <MountPoint Side="Front" StartX="0" StartY="0" EndX="1" EndY="3" />
         <MountPoint Side="Back" StartX="0" StartY="0" EndX="1" EndY="3" />
@@ -468,6 +480,8 @@ Loss disables unsupported modules without deleting stored charge.</Description>
         <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyStabilizerAdvanced_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyStabilizerAdvanced_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>Z</MirroringY>
+      <MirroringZ>Y</MirroringZ>
       <MountPoints>
         <MountPoint Side="Front" StartX="0" StartY="0" EndX="1" EndY="3" />
         <MountPoint Side="Back" StartX="0" StartY="0" EndX="1" EndY="3" />

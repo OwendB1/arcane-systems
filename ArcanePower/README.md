@@ -6,6 +6,12 @@
 Version **0.6.1** makes the vent duct and vent outlet paintable on their main grey
 metal; the reactor's roof hatch keeps its finish. Containment controllers now
 mirror onto the opposite reactor socket instead of floating off the grid.
+Every other public block now mirrors correctly in symmetry mode as well:
+pipes, turbines, coolers, radiators, vents, the Energy Core and its modules.
+Mirrored pipes keep their hot and cold channels aligned. Handed blocks swap to
+their mirrored partner: turbines, roll adapters and rolled elbows. Turbines
+are two cells thick, so a mirrored copy can land one cell off the mirror plane;
+a crossover's mirrored copy twists the other way, but its sockets still line up.
 Brayton circuits can also supply Arcane Thrusters recovery chargers and
 Drive Priority engines; see [the Thrusters integration](THERMAL-RUNTIME.md#arcane-thrusters-integration).
 

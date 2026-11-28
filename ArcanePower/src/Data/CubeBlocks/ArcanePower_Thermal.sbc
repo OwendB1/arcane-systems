@@ -77,6 +77,9 @@ Keep reactor auxiliary power available for active coolers during cooldown.</Desc
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_BraytonTrain_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_BraytonTrain_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
+      <MirroringBlock>ArcanePower_Thermal_BraytonTrainMirrored</MirroringBlock>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
     </Definition>
@@ -156,6 +159,9 @@ Keep reactor auxiliary power available for active coolers during cooldown.</Desc
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_BraytonTrainUpgraded_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_BraytonTrainUpgraded_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
+      <MirroringBlock>ArcanePower_Thermal_BraytonTrainMirroredUpgraded</MirroringBlock>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
     </Definition>
@@ -206,6 +212,8 @@ Half-clear exhaust gives 25% cooling; blocked gives none.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_AtmosphericCooler_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_AtmosphericCooler_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>Z</MirroringY>
+      <MirroringZ>Y</MirroringZ>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>40</BuildTimeSeconds>
@@ -262,6 +270,8 @@ Angle, shade and weather follow solar-panel exposure.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_413b1b89812e/APT_SpaceRadiator_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_413b1b89812e/APT_SpaceRadiator_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>Z</MirroringY>
+      <MirroringZ>Y</MirroringZ>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>40</BuildTimeSeconds>
@@ -310,6 +320,7 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryStraight_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryStraight_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>X</MirroringY>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -358,6 +369,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryElbow_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryElbow_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>HalfY</MirroringX>
+      <MirroringY>XHalfY</MirroringY>
+      <MirroringZ>MinusHalfY</MirroringZ>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -406,6 +420,8 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRiser_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRiser_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -454,6 +470,8 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryTee_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryTee_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>Z</MirroringY>
+      <MirroringZ>Y</MirroringZ>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -502,6 +520,7 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryCross_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryCross_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>X</MirroringY>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -550,6 +569,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRollAdapter_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRollAdapter_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
+      <MirroringBlock>ArcanePower_Thermal_PrimaryRollAdapterReversed</MirroringBlock>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -598,6 +620,8 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryEndCap_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryEndCap_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -706,6 +730,7 @@ Normal Stop does not latch. Stop and cool before changing mode.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_ReactorHousing_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_ReactorHousing_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>X</MirroringY>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
     </Definition>
@@ -754,6 +779,8 @@ Keep each reactor manifold circuit separate and cap unused pipe mouths.</Descrip
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryReactorAdapter_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryReactorAdapter_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -801,6 +828,7 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryStraightBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryStraightBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>X</MirroringY>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -848,6 +876,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryElbowBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryElbowBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>HalfY</MirroringX>
+      <MirroringY>XHalfY</MirroringY>
+      <MirroringZ>MinusHalfY</MirroringZ>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -895,6 +926,8 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRiserBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRiserBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -942,6 +975,8 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryTeeBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryTeeBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>Z</MirroringY>
+      <MirroringZ>Y</MirroringZ>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -989,6 +1024,7 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryCrossBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryCrossBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>X</MirroringY>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -1036,6 +1072,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRollAdapterBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRollAdapterBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
+      <MirroringBlock>ArcanePower_Thermal_PrimaryRollAdapterReversedBare</MirroringBlock>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -1083,6 +1122,8 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryEndCapBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryEndCapBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -1131,6 +1172,8 @@ Keep each reactor manifold circuit separate and cap unused pipe mouths.</Descrip
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryReactorAdapterBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryReactorAdapterBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -1183,6 +1226,7 @@ Shade or edge-on: 100% cooling. Full sun: 50%.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_RadiatorPanel_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_RadiatorPanel_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>X</MirroringY>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>40</BuildTimeSeconds>
@@ -1263,6 +1307,9 @@ Keep reactor auxiliary power available for active coolers during cooldown.</Desc
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_BraytonTrainMir_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_BraytonTrainMir_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
+      <MirroringBlock>ArcanePower_Thermal_BraytonTrain</MirroringBlock>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
     </Definition>
@@ -1342,6 +1389,9 @@ Keep reactor auxiliary power available for active coolers during cooldown.</Desc
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_BraytonTrainMirUpgraded_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_BraytonTrainMirUpgraded_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
+      <MirroringBlock>ArcanePower_Thermal_BraytonTrainUpgraded</MirroringBlock>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
     </Definition>
@@ -1522,6 +1572,8 @@ Shade: 100% cooling; front in full sun: 50%.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_HullRadiator_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_HullRadiator_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>Z</MirroringY>
+      <MirroringZ>Y</MirroringZ>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>40</BuildTimeSeconds>
@@ -1571,6 +1623,8 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_8a6f785ece03/APT_PrimaryRiserReversed_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_8a6f785ece03/APT_PrimaryRiserReversed_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -1620,6 +1674,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_8a6f785ece03/APT_PrimaryElbowReversed_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_8a6f785ece03/APT_PrimaryElbowReversed_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>MinusHalfY</MirroringX>
+      <MirroringY>ZHalfY</MirroringY>
+      <MirroringZ>HalfY</MirroringZ>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -1668,6 +1725,8 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_8a6f785ece03/APT_PrimaryRiserReversedBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_8a6f785ece03/APT_PrimaryRiserReversedBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -1716,6 +1775,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_8a6f785ece03/APT_PrimaryElbowReversedBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_8a6f785ece03/APT_PrimaryElbowReversedBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>MinusHalfY</MirroringX>
+      <MirroringY>ZHalfY</MirroringY>
+      <MirroringZ>HalfY</MirroringZ>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -1765,6 +1827,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryElbowRollClockwise_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryElbowRollClockwise_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
+      <MirroringBlock>ArcanePower_Thermal_PrimaryElbowRollCounterclockwiseReversed</MirroringBlock>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -1813,6 +1878,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryElbowRollClockwiseBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryElbowRollClockwiseBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
+      <MirroringBlock>ArcanePower_Thermal_PrimaryElbowRollCounterclockwiseReversedBare</MirroringBlock>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -1862,6 +1930,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryRollAdapterReversed_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryRollAdapterReversed_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
+      <MirroringBlock>ArcanePower_Thermal_PrimaryRollAdapter</MirroringBlock>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -1910,6 +1981,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryRollAdapterReversedBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryRollAdapterReversedBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
+      <MirroringBlock>ArcanePower_Thermal_PrimaryRollAdapterBare</MirroringBlock>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -1959,6 +2033,8 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryCrossover_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryCrossover_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>X</MirroringX>
+      <MirroringY>X</MirroringY>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -2007,6 +2083,8 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryCrossoverBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryCrossoverBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>X</MirroringX>
+      <MirroringY>X</MirroringY>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -2056,6 +2134,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryElbowRollCounterclockwise_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryElbowRollCounterclockwise_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
+      <MirroringBlock>ArcanePower_Thermal_PrimaryElbowRollClockwiseReversed</MirroringBlock>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -2104,6 +2185,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryElbowRollCounterclockwiseBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryElbowRollCounterclockwiseBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
+      <MirroringBlock>ArcanePower_Thermal_PrimaryElbowRollClockwiseReversedBare</MirroringBlock>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -2153,6 +2237,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryElbowRollClockwiseReversed_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryElbowRollClockwiseReversed_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
+      <MirroringBlock>ArcanePower_Thermal_PrimaryElbowRollCounterclockwise</MirroringBlock>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -2201,6 +2288,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryElbowRollClockwiseReversedBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryElbowRollClockwiseReversedBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
+      <MirroringBlock>ArcanePower_Thermal_PrimaryElbowRollCounterclockwiseBare</MirroringBlock>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -2250,6 +2340,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryElbowRollCCWReversed_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryElbowRollCCWReversed_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
+      <MirroringBlock>ArcanePower_Thermal_PrimaryElbowRollClockwise</MirroringBlock>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -2298,6 +2391,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryElbowRollCCWReversedBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_6bad3956c899/APT_PrimaryElbowRollCCWReversedBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
+      <MirroringBlock>ArcanePower_Thermal_PrimaryElbowRollClockwiseBare</MirroringBlock>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -2353,6 +2449,8 @@ Requires 10 Aether Residuum recovered from T1 fuel.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_AtmosphericCooler_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_AtmosphericCooler_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>Z</MirroringY>
+      <MirroringZ>Y</MirroringZ>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>40</BuildTimeSeconds>
@@ -2413,6 +2511,8 @@ Requires 10 Aether Residuum recovered from T1 fuel.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_413b1b89812e/APT_SpaceRadiator_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_413b1b89812e/APT_SpaceRadiator_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>Z</MirroringY>
+      <MirroringZ>Y</MirroringZ>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>40</BuildTimeSeconds>
@@ -2469,6 +2569,7 @@ Requires 10 Aether Residuum recovered from T1 fuel.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_RadiatorPanel_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_RadiatorPanel_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>X</MirroringY>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>40</BuildTimeSeconds>
@@ -2520,6 +2621,8 @@ Shade: 100% cooling; front in full sun: 50%.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_HullRadiator_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_HullRadiator_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>Z</MirroringY>
+      <MirroringZ>Y</MirroringZ>
       <Public>true</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>40</BuildTimeSeconds>
@@ -2568,6 +2671,7 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryStraight_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryStraight_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>X</MirroringY>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -2617,6 +2721,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryElbow_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryElbow_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>HalfY</MirroringX>
+      <MirroringY>XHalfY</MirroringY>
+      <MirroringZ>MinusHalfY</MirroringZ>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -2666,6 +2773,8 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRiser_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRiser_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -2715,6 +2824,8 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryTee_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryTee_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>Z</MirroringY>
+      <MirroringZ>Y</MirroringZ>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -2764,6 +2875,7 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryCross_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryCross_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>X</MirroringY>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -2813,6 +2925,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRollAdapter_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRollAdapter_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
+      <MirroringBlock>ArcanePower_Thermal_PrimaryRollAdapterReversed</MirroringBlock>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -2862,6 +2977,8 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryEndCap_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryEndCap_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -2911,6 +3028,7 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryStraight_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryStraight_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>X</MirroringY>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -2960,6 +3078,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryElbow_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryElbow_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>HalfY</MirroringX>
+      <MirroringY>XHalfY</MirroringY>
+      <MirroringZ>MinusHalfY</MirroringZ>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -3009,6 +3130,8 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRiser_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRiser_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -3058,6 +3181,8 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryTee_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryTee_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>Z</MirroringY>
+      <MirroringZ>Y</MirroringZ>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -3107,6 +3232,7 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryCross_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryCross_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>X</MirroringY>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -3156,6 +3282,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRollAdapter_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRollAdapter_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
+      <MirroringBlock>ArcanePower_Thermal_PrimaryRollAdapterReversed</MirroringBlock>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -3205,6 +3334,8 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryEndCap_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryEndCap_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -3253,6 +3384,7 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryStraightBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryStraightBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>X</MirroringY>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -3301,6 +3433,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryElbowBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryElbowBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>HalfY</MirroringX>
+      <MirroringY>XHalfY</MirroringY>
+      <MirroringZ>MinusHalfY</MirroringZ>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -3349,6 +3484,8 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRiserBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRiserBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -3397,6 +3534,8 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryTeeBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryTeeBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>Z</MirroringY>
+      <MirroringZ>Y</MirroringZ>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -3445,6 +3584,7 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryCrossBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryCrossBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>X</MirroringY>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -3493,6 +3633,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRollAdapterBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRollAdapterBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
+      <MirroringBlock>ArcanePower_Thermal_PrimaryRollAdapterReversedBare</MirroringBlock>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -3541,6 +3684,8 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryEndCapBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryEndCapBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -3589,6 +3734,7 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryStraightBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryStraightBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>X</MirroringY>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -3637,6 +3783,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryElbowBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryElbowBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>HalfY</MirroringX>
+      <MirroringY>XHalfY</MirroringY>
+      <MirroringZ>MinusHalfY</MirroringZ>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -3685,6 +3834,8 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRiserBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRiserBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -3733,6 +3884,8 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryTeeBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryTeeBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>Z</MirroringY>
+      <MirroringZ>Y</MirroringZ>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -3781,6 +3934,7 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryCrossBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryCrossBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringY>X</MirroringY>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -3829,6 +3983,9 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRollAdapterBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryRollAdapterBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
+      <MirroringBlock>ArcanePower_Thermal_PrimaryRollAdapterReversedBare</MirroringBlock>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>
@@ -3877,6 +4034,8 @@ Ordinary conveyors do not replace thermal pipes.</Description>
         <Model BuildPercentUpperBound=".67" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryEndCapBare_M_BS2.mwm" />
         <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Thermal/thermal_7ebca2a08762/APT_PrimaryEndCapBare_M_BS3.mwm" />
       </BuildProgressModels>
+      <MirroringX>Y</MirroringX>
+      <MirroringY>X</MirroringY>
       <Public>false</Public>
       <AvailableInSurvival>true</AvailableInSurvival>
       <BuildTimeSeconds>8</BuildTimeSeconds>

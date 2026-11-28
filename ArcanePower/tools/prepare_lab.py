@@ -288,6 +288,8 @@ def external_hardware_definitions():
                 E.SubElement(mount,'MountPoint',Side=side,StartX=str(x0),StartY=str(y0),EndX=str(x1),EndY=str(y1))
         for side in ('Front','Back','Left','Right'):
             E.SubElement(mount,'MountPoint',Side=side,StartX='0',StartY='0',EndX='3',EndY='1')
+        # Symmetric across X and Z; the top and bottom differ, so turn about X across Up.
+        E.SubElement(n,'MirroringY').text='X'
         hardware_components(n)
         blocks.append(n)
     save(root,MOD/'Data/CubeBlocks/ArcanePower_Vents.sbc')

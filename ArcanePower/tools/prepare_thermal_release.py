@@ -205,6 +205,49 @@ def definitions(models,mains,revision,additions=False,write=True):
     return write_catalog(root,write=write)
 
 
+# Symmetry-mode orientation per subtype (suffix after ArcanePower_Thermal_).
+# Derived from the exported meshes and H/C socket layout: each rotation, or
+# partner block, reproduces the reflection across that local axis. Chiral
+# blocks swap to their reflected partner. Absent axes are already symmetric.
+MIRRORING={}
+for _tags,_names in (
+        (dict(X='Y',Y='X'),('BraytonTrain','BraytonTrainUpgraded','BraytonTrainMirrored','BraytonTrainMirroredUpgraded',
+                            'PrimaryRiser','PrimaryRiserBare','PrimaryRiserReversed','PrimaryRiserReversedBare',
+                            'PrimaryEndCap','PrimaryEndCapBare','PrimaryReactorAdapter','PrimaryReactorAdapterBare',
+                            'PrimaryRollAdapter','PrimaryRollAdapterBare','PrimaryRollAdapterReversed','PrimaryRollAdapterReversedBare',
+                            'PrimaryElbowRollClockwise','PrimaryElbowRollClockwiseBare',
+                            'PrimaryElbowRollCounterclockwise','PrimaryElbowRollCounterclockwiseBare',
+                            'PrimaryElbowRollClockwiseReversed','PrimaryElbowRollClockwiseReversedBare',
+                            'PrimaryElbowRollCounterclockwiseReversed','PrimaryElbowRollCounterclockwiseReversedBare')),
+        (dict(Y='Z',Z='Y'),('AtmosphericCooler','AtmosphericCoolerUpgraded','SpaceRadiator','SpaceRadiatorUpgraded',
+                            'HullRadiator','HullRadiatorUpgraded','PrimaryTee','PrimaryTeeBare','PipeRotor','PipeRotorHead')),
+        (dict(Y='X'),('ReactorHousing','RadiatorPanel','RadiatorPanelUpgraded',
+                      'PrimaryStraight','PrimaryStraightBare','PrimaryCross','PrimaryCrossBare')),
+        (dict(X='X',Y='X'),('PrimaryCrossover','PrimaryCrossoverBare')),
+        (dict(X='HalfY',Y='XHalfY',Z='MinusHalfY'),('PrimaryElbow','PrimaryElbowBare')),
+        (dict(X='MinusHalfY',Y='ZHalfY',Z='HalfY'),('PrimaryElbowReversed','PrimaryElbowReversedBare'))):
+    for _name in _names:MIRRORING[_name]={'Mirroring'+axis:value for axis,value in _tags.items()}
+for _a,_b in (('BraytonTrain','BraytonTrainMirrored'),('BraytonTrainUpgraded','BraytonTrainMirroredUpgraded'),
+              ('PrimaryRollAdapter','PrimaryRollAdapterReversed'),('PrimaryRollAdapterBare','PrimaryRollAdapterReversedBare'),
+              ('PrimaryElbowRollClockwise','PrimaryElbowRollCounterclockwiseReversed'),
+              ('PrimaryElbowRollClockwiseBare','PrimaryElbowRollCounterclockwiseReversedBare'),
+              ('PrimaryElbowRollCounterclockwise','PrimaryElbowRollClockwiseReversed'),
+              ('PrimaryElbowRollCounterclockwiseBare','PrimaryElbowRollClockwiseReversedBare')):
+    MIRRORING[_a]['MirroringBlock']='ArcanePower_Thermal_'+_b
+    MIRRORING[_b]['MirroringBlock']='ArcanePower_Thermal_'+_a
+
+
+def apply_mirroring(block,ident):
+    """Replace inherited template mirroring (e.g. the controller's) in place."""
+    tags=('MirroringX','MirroringY','MirroringZ','MirroringBlock')
+    children=list(block)
+    old=[n for n in children if n.tag in tags]
+    anchor=children.index(old[0]) if old else children.index(block.find('BuildProgressModels'))+1
+    for n in old:block.remove(n)
+    for offset,(tag,value) in enumerate(MIRRORING.get(ident.removeprefix('ArcanePower_Thermal_'),{}).items()):
+        node=ET.Element(tag);node.text=value;block.insert(anchor+offset,node)
+
+
 def write_catalog(root,write=True):
     """One public pipe family, with asset-sharing aliases for saved grids."""
     blocks=root.find('CubeBlocks')
@@ -233,6 +276,7 @@ def write_catalog(root,write=True):
             # Keep subtype IDs stable for existing grids and projections.
             set_text(block,'DisplayName','Arcane '+name.replace('Brayton train','Turbine').title())
         set_text(block,'Description',description(name))
+        apply_mirroring(block,ident)
         components=block.find('Components')
         for component in list(components):
             if component.get('Subtype')=='ArcaneAetherResiduum':components.remove(component)

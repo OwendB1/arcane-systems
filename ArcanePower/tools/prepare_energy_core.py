@@ -150,6 +150,9 @@ def main():
   E.SubElement(definition,'CriticalComponent',Subtype='Computer',Index='0')
   stages=E.SubElement(definition,'BuildProgressModels')
   for n,ratio in enumerate(('0.33','0.67','1.00'),1):E.SubElement(stages,'Model',BuildPercentUpperBound=ratio,File=(revision/(name+'_BS'+str(n)+'.mwm')).relative_to(MOD).as_posix())
+  # Meshes are symmetric across local X; across Y or Z, turn 180 degrees about the other axis.
+  E.SubElement(definition,'MirroringY').text='Z'
+  E.SubElement(definition,'MirroringZ').text='Y'
   mounts=E.SubElement(definition,'MountPoints')
   for side in ('Front','Back','Left','Right','Top','Bottom'):
    E.SubElement(mounts,'MountPoint',Side=side,StartX='0',StartY='0',EndX=str(width),EndY=str(width if side in ('Top','Bottom') else 3))
