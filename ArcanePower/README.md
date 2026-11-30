@@ -3,6 +3,18 @@
 [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3819727962)
 · [Publishing workflow and gallery sources](RELEASE.md)
 
+Version **0.7.0** makes several reactors and players share a server far more
+cheaply. Each Brayton circuit now works from its own grids instead of scanning
+every thermal block in the world, blocks save when the game serializes them
+instead of every second, and pipe flow sync sends only changes plus a 2 s
+refresh. Distant reactors animate at a reduced rate, and terminal text rebuilds
+at full rate only while a terminal is open (programmable blocks see it at most
+2 s old). Admins can run **`/ap profile [seconds]`** to capture per-system
+timings and network use; see [the performance pass](../docs/arcane-power-multiplayer.md#multi-reactor-performance-pass--29-november-2026).
+The construction guide also places and checks Arcane Thrusters recovery
+chargers, and an expired core in a world with damage disabled now disperses
+harmlessly instead of waiting at zero forever.
+
 Version **0.6.1** makes the vent duct and vent outlet paintable on their main grey
 metal; the reactor's roof hatch keeps its finish. Containment controllers now
 mirror onto the opposite reactor socket instead of floating off the grid.
