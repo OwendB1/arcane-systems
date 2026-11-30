@@ -25,9 +25,32 @@ namespace ArcanePower
         private static bool ready;
         private readonly Dictionary<long, int> replicaTicks = new Dictionary<long, int>();
         private readonly Dictionary<long, long> replicaSequences = new Dictionary<long, long>();
+        // Plant scratch state, reused every server frame. Machines stay sorted by
+        // entity id; the per-grid index is rebuilt each frame because grid splits
+        // and merges move blocks without re-registering them.
+        private static readonly List<ThermalBlock> machines = new List<ThermalBlock>();
+        private static bool machinesChanged = true;
+        private readonly Dictionary<long, List<ThermalBlock>> machinesByGrid = new Dictionary<long, List<ThermalBlock>>();
+        private readonly List<List<ThermalBlock>> gridListPool = new List<List<ThermalBlock>>();
+        private readonly List<Reactor> sources = new List<Reactor>();
+        private readonly HashSet<long> claimed = new HashSet<long>();
+        private readonly List<ThermalBlock> attachedScratch = new List<ThermalBlock>();
+        private static readonly MachineOrder ById = new MachineOrder();
+        private sealed class MachineOrder : IComparer<ThermalBlock>
+        { public int Compare(ThermalBlock a, ThermalBlock b) { return a.Entity.EntityId.CompareTo(b.Entity.EntityId); } }
+        internal static string Census()
+        {
+            int pipes = 0, trains = 0, cooling = 0;
+            foreach (var block in Blocks.Values)
+                if (block.Spec.Kind == ThermalKind.Pipe) pipes++;
+                else if (block.Spec.Kind == ThermalKind.Train) trains++;
+                else if (block.IsCooling) cooling++;
+            return "Thermal blocks " + Blocks.Count + " (pipes " + pipes + ", turbines " + trains + ", cooling " + cooling + ")";
+        }
         internal static void Add(ThermalBlock block)
         {
             Blocks[block.Entity.EntityId] = block;
+            machinesChanged = true;
             InvalidateCircuits(block.Block.CubeGrid.EntityId);
             if (ready && !MyAPIGateway.Multiplayer.IsServer && HasTelemetry(block)) RequestRotor(block);
         }
@@ -36,6 +59,7 @@ namespace ArcanePower
             if (MyAPIGateway.Session != null && MyAPIGateway.Multiplayer.IsServer)
             { block.AccountOutput(); block.OutputGrant = null; block.SetOutput(0); }
             Blocks.Remove(block.Block.EntityId);
+            machinesChanged = true;
             if (block.Block.CubeGrid != null) InvalidateCircuits(block.Block.CubeGrid.EntityId);
         }
         internal static void Remove(Reactor source)
@@ -116,8 +140,10 @@ namespace ArcanePower
         public override void UpdateAfterSimulation()
         {
             if (MyAPIGateway.Session == null) return;
+            long profiled = ArcaneProfiler.Start();
             bool server = MyAPIGateway.Multiplayer.IsServer;
             BeginFlowFrame();
+            long plantProfiled = ArcaneProfiler.Start();
             try { if (server) { LinkRadiators(); AdvancePlant(); } }
             catch (Exception error)
             {
@@ -127,6 +153,8 @@ namespace ArcanePower
                 foreach (var block in Blocks.Values) { block.SetOutput(0); block.RotorLoad = 0; block.CoolingRejectedMW = 0; }
                 foreach (var source in VentSession.All) if (source.ThermalVariant) source.FailThermalRuntime();
             }
+            ArcaneProfiler.Stop(ProfileSection.ThermalPlant, plantProfiled);
+            long machinesProfiled = ArcaneProfiler.Start();
             foreach (var block in Blocks.Values)
                 if (block.Spec.Kind == ThermalKind.Radiator) block.AdvanceRadiator();
             foreach (var block in Blocks.Values)
@@ -143,18 +171,53 @@ namespace ArcanePower
                 if (server && ready && tick % 30 == 0 && HasTelemetry(block))
                 {
                     PowerNetwork.Broadcast(RotorChannel, MotionPacket(block), block.Entity);
-                    if (block.IsCooling) block.Block.RefreshCustomInfo();
+                    if (block.IsCooling) TerminalInfo.Refresh(block.Block, ref block.InfoRefreshedAt);
                 }
             }
+            ArcaneProfiler.Stop(ProfileSection.ThermalMachines, machinesProfiled);
+            long flowProfiled = ArcaneProfiler.Start();
             UpdateFlow();
-            if (++tick % 60 == 0 && server) SaveData();
+            ArcaneProfiler.Stop(ProfileSection.ThermalFlow, flowProfiled);
+            // Block storage is written when SE serializes each block (save,
+            // streaming, blueprint), not on a timer; see ThermalBlock.IsSerialized.
+            // Composite logic (another mod on the block) skips IsSerialized.
+            if (server && tick % 300 == 0)
+                foreach (var block in Blocks.Values) if (block.Entity != null && block.Entity.GameLogic != block) block.Save();
+            ++tick;
+            ArcaneProfiler.Stop(ProfileSection.ThermalSession, profiled);
+        }
+
+        private void IndexMachines()
+        {
+            if (machinesChanged)
+            {
+                machines.Clear();
+                machines.AddRange(Blocks.Values);
+                machines.Sort(ById);
+                machinesChanged = false;
+            }
+            foreach (var list in machinesByGrid.Values) { list.Clear(); gridListPool.Add(list); }
+            machinesByGrid.Clear();
+            foreach (var machine in machines)
+            {
+                var grid = machine.Block.CubeGrid;
+                if (grid == null) continue;
+                List<ThermalBlock> list;
+                if (!machinesByGrid.TryGetValue(grid.EntityId, out list))
+                {
+                    if (gridListPool.Count > 0) { list = gridListPool[gridListPool.Count - 1]; gridListPool.RemoveAt(gridListPool.Count - 1); }
+                    else list = new List<ThermalBlock>();
+                    machinesByGrid[grid.EntityId] = list;
+                }
+                list.Add(machine);
+            }
         }
 
         private void AdvancePlant()
         {
-            var machines = new List<ThermalBlock>(Blocks.Values);
-            machines.Sort((a, b) => a.Entity.EntityId.CompareTo(b.Entity.EntityId));
-            var sources = new List<Reactor>();
+            IndexMachines();
+            rotarySnapshots.Clear();
+            sources.Clear();
             foreach (var reactor in VentSession.All)
                 if (reactor.ThermalInitialized) { sources.Add(reactor); reactor.BeginThermalFrame(); }
             sources.Sort((a, b) => a.Id.CompareTo(b.Id));
@@ -168,7 +231,7 @@ namespace ArcanePower
                 machine.CoolingRejectedMW = 0;
                 machine.CoolingConnected = false; machine.CoolingPowered = true;
             }
-            var claimed = new HashSet<long>();
+            claimed.Clear();
             foreach (var source in sources)
             {
                 source.AccountThermalOutput();
@@ -189,16 +252,33 @@ namespace ArcanePower
                 }
                 else
                 {
-                    AdvanceLoops(source, sources, machines, claimed);
+                    long circuitsProfiled = ArcaneProfiler.Start();
+                    AdvanceLoops(source, sources, claimed);
+                    ArcaneProfiler.Stop(ProfileSection.ThermalCircuits, circuitsProfiled);
                     if (!source.ThermalCanRun) CoolHousing(source);
                 }
                 ThermalCircuitCache assembly;
                 circuitGraphs.TryGetValue(source.Id, out assembly);
-                foreach (var machine in machines)
-                    if (machine.SourceId == source.Id && (machine.Block.CubeGrid == source.Block.CubeGrid
-                        || (state.Mode == ThermalMode.Brayton && assembly != null
-                            && assembly.Nodes.Exists(node => node.Id == machine.Entity.EntityId))))
-                        state.AttachedHeatMJ += machine.Store.HotMJ + machine.Store.WasteMJ;
+                // Same membership as testing every machine: claimed by this source,
+                // and on the housing's grid or in its Brayton assembly. Summed in
+                // entity-id order, like the full scan.
+                attachedScratch.Clear();
+                List<ThermalBlock> local;
+                if (machinesByGrid.TryGetValue(source.Block.CubeGrid.EntityId, out local))
+                    foreach (var machine in local)
+                        if (machine.SourceId == source.Id) attachedScratch.Add(machine);
+                if (state.Mode == ThermalMode.Brayton && assembly != null)
+                {
+                    foreach (var node in assembly.Nodes)
+                    {
+                        ThermalBlock machine;
+                        if (Blocks.TryGetValue(node.Id, out machine) && machine.SourceId == source.Id
+                            && machine.Block.CubeGrid != source.Block.CubeGrid) attachedScratch.Add(machine);
+                    }
+                    attachedScratch.Sort(ById);
+                }
+                foreach (var machine in attachedScratch)
+                    state.AttachedHeatMJ += machine.Store.HotMJ + machine.Store.WasteMJ;
                 if (!state.Settled) state.Diagnostic = source.ThermalModeTransitionHint;
                 // Forecast only a completed interval: settled production and
                 // current circuit cooling/topology must describe the same frame.
@@ -245,6 +325,7 @@ namespace ArcanePower
             ThermalPipeJoint.Unload();
             ready = false;
             Blocks.Clear(); circuitGraphs.Clear();
+            machines.Clear(); machinesChanged = true;
             replicaTicks.Clear(); replicaSequences.Clear();
         }
     }

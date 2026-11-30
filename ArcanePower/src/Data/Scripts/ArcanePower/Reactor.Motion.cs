@@ -131,7 +131,7 @@ namespace ArcanePower
         internal MotionState Motion = new MotionState();
         private readonly Dictionary<string, Matrix> restPoses = new Dictionary<string, Matrix>();
         private IMyModel restModel;
-        private int networkTick, stateAge;
+        private int networkTick, stateAge, infoRefreshedAt, savedAt;
         private bool receivedState;
         private bool restoreLegacyHardware;
         internal long Id { get { return Entity.EntityId; } }
@@ -270,7 +270,7 @@ namespace ArcanePower
             receivedState = true;
             stateAge = 0;
             appearanceRefresh = 0;
-            reactor.RefreshCustomInfo();
+            TerminalInfo.Refresh(reactor, ref infoRefreshedAt);
         }
 
         internal bool CanTestVentShields
@@ -542,13 +542,26 @@ namespace ArcanePower
             Motion.SecondaryPhase = (Motion.SecondaryPhase + Motion.SecondaryRate) % 36000;
         }
 
+        // Broadcast only. Block storage is written when SE serializes the block
+        // (IsSerialized), on session save and at explicit lifecycle points.
         private void PublishMotion()
         {
+            long profiled = ArcaneProfiler.Start();
             Snapshot();
             Motion.Sequence++;
-            SaveMotion();
             VentSession.Broadcast(Motion);
-            reactor.RefreshCustomInfo();
+            // SE's composite logic (another mod on this block) does not forward
+            // IsSerialized; keep streamed/transferred copies at most 5 s old.
+            if (Entity.GameLogic != this && networkTick - savedAt >= 300) { savedAt = networkTick; SaveMotion(); }
+            TerminalInfo.Refresh(reactor, ref infoRefreshedAt);
+            ArcaneProfiler.Stop(ProfileSection.ReactorPublish, profiled);
+        }
+
+        public override bool IsSerialized()
+        {
+            try { SaveMotion(); }
+            catch (Exception error) { VRage.Utils.MyLog.Default.WriteLine("ArcanePower: reactor " + Id + " not saved: " + error.Message); }
+            return base.IsSerialized();
         }
 
         internal MotionState Snapshot()

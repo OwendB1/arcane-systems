@@ -93,6 +93,7 @@ namespace ArcanePower
                 if (view.State.OpenConnectors == view.NextOpenConnectors) continue;
                 view.State.OpenConnectors = view.NextOpenConnectors;
                 view.State.Sequence = tick;
+                view.Dirty = true;
                 view.Updated = MyAPIGateway.Session.GameplayFrameCounter;
                 isolationChanged = true;
             }
@@ -100,6 +101,14 @@ namespace ArcanePower
         private void UpdateIsolation(FlowView view, bool current)
         {
             if (MyAPIGateway.Utilities.IsDedicated) return;
+            // Only reactor housings carry valve visuals; skip the per-frame
+            // camera test for every pipe and machine.
+            if (!view.ReactorView.HasValue)
+            {
+                var kind = FlowSpec(view.Entity);
+                view.ReactorView = kind != null && kind.Kind == ThermalKind.Reactor;
+            }
+            if (view.Valves == null && !view.ReactorView.Value) return;
             var block = view.Entity as Sandbox.ModAPI.IMyFunctionalBlock;
             var camera = MyAPIGateway.Session.Camera;
             bool nearby = camera != null && Vector3D.DistanceSquared(view.Entity.GetPosition(), camera.Position) < 100 * 100;

@@ -221,3 +221,49 @@ Each run used a fresh headless Pulsar client with the lab's nine Workshop
 mods already installed. Singleplayer used an offline copy of the lab save.
 Multiplayer joined the running local Magnetar server on released 0.5.0.
 SE Remote confirmed both optimized sessions were ready.
+
+## Multi-reactor performance pass — 29 November 2026
+
+Static audit of the per-frame paths with several players each running reactors.
+No live measurement yet; use the profiler below to capture one.
+
+### Profiling
+
+`/ap profile [seconds]` (5–600, default 30). Server admins only, on a client;
+anyone in singleplayer or on a listen host. A client capture also asks the
+server to profile the same window. Sampling is off until requested. Each run
+reports average and peak ms per simulation frame for reactor and thermal
+subsystems, the thermal block census, reactor and remote player counts, and
+bytes sent per network channel. The report opens in a mission screen and is
+written to `ArcanePower-profile-<server|client|session>.txt` in the mod's
+local storage, plus the game/server log.
+
+### What scaled badly, and the change
+
+| Hot path | Before | After |
+| --- | --- | --- |
+| Brayton circuit inputs (`AdvanceLoops`) | Every reactor scanned every thermal block in the world each frame and allocated a new endpoint (plus port arrays) for each one on its grids | Per-frame grid index; each reactor visits only its connected grids. A block reuses its endpoint until grid, health, revision or placement changes. Rotary joint snapshots are shared per owner per frame |
+| Attached heat sum (`AdvancePlant`) | Reactors × machines × circuit nodes, with a lambda per test | Housing-grid list plus circuit nodes; same members, same order |
+| Plant scratch | New sorted list of every thermal block each frame | Sorted once per add/remove; reused scratch collections |
+| Thermal block storage | XML for every thermal block (pipes included) every second | `IsSerialized` hook writes when SE serializes the block (save, streaming, blueprint, transfer). Session save flush unchanged |
+| Reactor publish (2 Hz) | XML save of the full motion state on every broadcast | Broadcast only; storage via `IsSerialized`, session save and lifecycle points |
+| Energy controller storage | XML every second | `IsSerialized` |
+| Terminal detailed info | Full reactor status text 2 Hz per reactor on server and clients; energy cells 6 Hz | Full rate only while a terminal screen is open; otherwise at most every 2 s per block (programmable blocks still see fresh text) |
+| Broadcast recipient checks | Player list rescanned per recipient per entity (O(players²)) | Recipient position passed through |
+| Thermal flow sync | Every observable flow state to every player every 30 frames | Changed states every 30 frames, everything every 120. Client freshness window 90 → 210 frames |
+| Client flow emissives | 6 render calls per thermal block every 15 frames, any distance | Only when the result changes, re-asserted every 2 s, skipped beyond 1 km |
+| Client reactor subparts | ~130 subpart transforms per reactor every frame, any distance | Full rate within 150 m, every 4th frame to 600 m, every 30th beyond |
+
+If another mod attaches game logic to the same block, SE wraps it in a
+composite component that does not forward `IsSerialized`. Those blocks fall back
+to a save every 5 seconds.
+
+Verification: whitelist analyzer build, solution build, 20 ArcanePower runtime
+suites, energy policy checks and 46 repository node tests all passed. The
+harnesses gained no-op profiler/terminal doubles and the grid-indexed loop
+signature.
+
+Not changed yet; check these against a profile first: the per-frame pulse
+emissives on incomplete/precharging reactors (`UpdateAppearance`), per-frame
+manifold poses (`UpdateThermalMode`), and the 2 Hz reactor state broadcast
+(~730 bytes per reactor per observer).

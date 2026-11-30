@@ -102,6 +102,7 @@ namespace ArcanePower
         }
 
         internal static IEnumerable<Reactor> All { get { return Reactors.Values; } }
+        internal static int Count { get { return Reactors.Count; } }
         internal static Reactor Find(long id) { Reactor result; return Reactors.TryGetValue(id, out result) ? result : null; }
 
         internal static void Add(Reactor reactor)

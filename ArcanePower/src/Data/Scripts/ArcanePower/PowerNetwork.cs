@@ -18,6 +18,8 @@ namespace ArcanePower
         private static readonly Dictionary<ushort, Dictionary<ulong, RequestBudget>> requests = new Dictionary<ushort, Dictionary<ulong, RequestBudget>>();
         private static readonly Dictionary<ulong, Dictionary<long, Observation>> observations = new Dictionary<ulong, Dictionary<long, Observation>>();
         private static int playersAt = -1, cleanedAt = -1;
+        // Optional diagnostics hook (channel, bytes, recipients); set only while profiling.
+        internal static Action<ushort, int, int> Sent;
         private sealed class RequestBudget
         {
             internal int Window, Count, Commands;
@@ -63,6 +65,19 @@ namespace ArcanePower
         {
             if (entity == null || entity.Closed) return false;
             if (CanObserve(steamId, entity.GetPosition())) return true;
+            return Leased(steamId, entity);
+        }
+
+        // Same rule for a recipient already taken from RemotePlayers: avoids
+        // rescanning the player list for every entity in a broadcast batch.
+        internal static bool CanObserve(ulong steamId, Vector3D viewer, IMyEntity entity)
+        {
+            if (entity == null || entity.Closed) return false;
+            return InRange(viewer, entity.GetPosition()) || Leased(steamId, entity);
+        }
+
+        private static bool Leased(ulong steamId, IMyEntity entity)
+        {
             var block = entity as IMyCubeBlock;
             Dictionary<long, Observation> grids;
             Observation observation;
@@ -151,6 +166,7 @@ namespace ArcanePower
                     ? MyAPIGateway.Multiplayer.SendMessageTo(channel, bytes, recipient)
                     : MyAPIGateway.Multiplayer.SendMessageToServer(channel, bytes);
                 if (!sent) MyLog.Default.WriteLine("ArcanePower: send failed on " + channel);
+                else if (Sent != null) Sent(channel, bytes.Length, 1);
                 return sent;
             }
             catch (Exception error) { MyLog.Default.WriteLine("ArcanePower: send failed on " + channel + ": " + error.Message); return false; }
@@ -162,7 +178,7 @@ namespace ArcanePower
             byte[] bytes = null;
             foreach (var player in RemotePlayers)
             {
-                if (!CanObserve(player.SteamUserId, entity)) continue;
+                if (!CanObserve(player.SteamUserId, player.GetPosition(), entity)) continue;
                 if (bytes == null)
                 {
                     try { bytes = MyAPIGateway.Utilities.SerializeToBinary(packet); }
@@ -174,11 +190,12 @@ namespace ArcanePower
                 {
                     if (!MyAPIGateway.Multiplayer.SendMessageTo(channel, bytes, player.SteamUserId))
                         MyLog.Default.WriteLine("ArcanePower: send failed on " + channel);
+                    else if (Sent != null) Sent(channel, bytes.Length, 1);
                 }
                 catch (Exception error) { MyLog.Default.WriteLine("ArcanePower: send failed on " + channel + ": " + error.Message); }
             }
         }
 
-        protected override void UnloadData() { players.Clear(); requests.Clear(); observations.Clear(); playersAt = cleanedAt = -1; }
+        protected override void UnloadData() { players.Clear(); requests.Clear(); observations.Clear(); playersAt = cleanedAt = -1; Sent = null; }
     }
 }

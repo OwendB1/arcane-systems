@@ -34,7 +34,7 @@ namespace VRage.ModAPI { public interface IMyVoxelBase {} }
 class Position {public Matrix LocalMatrixRef=Matrix.Identity;public Vector3D GetPosition(){return Vector3D.Zero;}}
 class MyEntity {public long EntityId;public Position PositionComp=new Position();}
 class Slim {public float BuildLevelRatio=1;public EngineBlock FatBlock;}
-class Orientation {public void GetMatrix(out Matrix matrix){matrix=Matrix.Identity;}}
+class Orientation {public Base6Directions.Direction Forward=Base6Directions.Direction.Forward,Up=Base6Directions.Direction.Up;public void GetMatrix(out Matrix matrix){matrix=Matrix.Identity;}}
 class Grid {
  public long EntityId=1;public object Physics=new object();
  public Dictionary<Vector3I,Slim> Cells=new Dictionary<Vector3I,Slim>();
@@ -67,6 +67,9 @@ class ThermalBlock {
  double HullRadiatorCooling(double density,Vector3D sun,bool shadow){return Spec.CoolingMW;}
  internal double SamplePanels(){return RadiatorCooling(0);}
  internal void InvalidateRadiatorCooling(){CircuitRevision++;}
+ // Production endpoint reuse cache, declared beside Endpoint.
+ ThermalEndpoint endpoint;long endpointGrid;bool endpointHealthy;
+ Base6Directions.Direction endpointForward,endpointUp;Vector3 endpointCentre;
  // BLOCK
 }
 class ThermalSession {

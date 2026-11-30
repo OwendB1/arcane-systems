@@ -799,6 +799,9 @@ class ThermalBlock {
  internal ThermalEndpoint Endpoint(long owner){Node.Healthy=CircuitReady;Node.Revision=CircuitRevision;return Node;}
  // PRODUCTION_BLOCK_CHECKS
 }
+// Profiling is a no-op double; production samples only on request.
+enum ProfileSection { ReactorTick, ReactorFuel, ReactorPower, ReactorMotion, ReactorVisuals, ReactorPublish }
+static class ArcaneProfiler { internal static long Start(){return 0;} internal static void Stop(ProfileSection section,long started){} }
 static class ThermalPipeJoint {internal static List<ThermalEndpoint> Snapshot(long owner){return new List<ThermalEndpoint>();}}
 class ThermalSession {
  // This fixture runs the base mod with no registered propulsion blocks.
@@ -817,7 +820,15 @@ class ThermalSession {
  internal ThermalFlowMode Colour(long id){return flows[id].State.Mode;}
  internal byte Valves;
  void CaptureIsolation(ThermalNetwork network,List<ThermalEndpoint> endpoints,byte valves){Valves=valves;}
+ // Production declares these beside AdvanceLoops; Step rebuilds the per-frame grid index.
+ readonly Dictionary<long,List<ThermalEndpoint>> rotarySnapshots=new Dictionary<long,List<ThermalEndpoint>>();
+ readonly List<ThermalBlock> circuitMachines=new List<ThermalBlock>();
+ readonly Dictionary<long,List<ThermalBlock>> machinesByGrid=new Dictionary<long,List<ThermalBlock>>();
+ static readonly Comparison<ThermalBlock> ById=(a,b)=>a.Entity.EntityId.CompareTo(b.Entity.EntityId);
  internal void Step(Reactor source,List<ThermalBlock> machines){
+  rotarySnapshots.Clear();machinesByGrid.Clear();
+  foreach(var machine in machines){List<ThermalBlock> local;long grid=machine.Block.CubeGrid.EntityId;
+   if(!machinesByGrid.TryGetValue(grid,out local))machinesByGrid[grid]=local=new List<ThermalBlock>();local.Add(machine);}
   source.BeginThermalFrame();
   MyAPIGateway.Session.GameplayFrameCounter++;
   foreach(var machine in machines)machine.AccountOutput();
@@ -825,7 +836,7 @@ class ThermalSession {
   foreach(var machine in machines){machine.Entity=machine.Block;machine.OutputGrantMW=0;
    machine.CoolingConnected=false;machine.CoolingRejectedMW=0;
    ResetColour(machine.Block.EntityId,machine.Node.Ports.Length,machine.Healthy);}
-  AdvanceLoops(source,new List<Reactor>{source},machines,new HashSet<long>());
+  AdvanceLoops(source,new List<Reactor>{source},new HashSet<long>());
   foreach(var machine in machines)if(machine.Generator!=null && machine.OutputGrant==null)machine.Generator.CurrentOutput=0;
  }
  // PRODUCTION_LOOPS

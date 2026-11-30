@@ -26,12 +26,12 @@ namespace ArcanePower
         internal ThermalOutputGrant OutputGrant;
         private int outputAccountedAt = -1;
         internal bool CoolingConnected, CoolingPowered = true;
-        internal int CircuitRevision;
+        internal int CircuitRevision, InfoRefreshedAt;
         private VRage.Game.ModAPI.IMyComponentStack circuitComponents;
         private bool receivedRotor;
         internal long SourceId { get { return Store.SourceId; } set { Store.SourceId = value; } }
         internal string Fault { get { return Store == null ? null : Store.Fault; } set { if (Store != null) Store.Fault = value; } }
-        private bool preserveInvalidSave;
+        private bool preserveInvalidSave, storageReady;
         private int environmentAt = -1000;
         private double coolingMW;
         private double clearExhaust;
@@ -82,6 +82,10 @@ namespace ArcanePower
             Block.AppendingCustomInfo += AppendInfo;
             WatchCircuitChanges();
             ThermalSession.Add(this);
+            // Saved state is restored above; from here Save may overwrite it.
+            // Create the storage entry now so SE serializes it with the block.
+            storageReady = true;
+            Save();
         }
 
         private void WatchCircuitChanges()
@@ -177,14 +181,30 @@ namespace ArcanePower
             Fault = null;
         }
 
+        // Every reactor rebuilds its circuit inputs each frame. The endpoint is a
+        // pure function of these fields, so reuse it until one changes. Callers
+        // only read endpoints; circuit caches keep their own copies.
+        private ThermalEndpoint endpoint;
+        private long endpointGrid;
+        private bool endpointHealthy;
+        private Base6Directions.Direction endpointForward, endpointUp;
+        private Vector3 endpointCentre;
+
         internal ThermalEndpoint Endpoint(long owner)
         {
-            Matrix rotation;
-            Block.Orientation.GetMatrix(out rotation);
             Vector3 centre = ((MyEntity)Entity).PositionComp.LocalMatrixRef.Translation;
-            var endpoint = ThermalEndpoint.At(Entity.EntityId, Block.CubeGrid.EntityId, Spec, rotation, centre,
-                CircuitReady && !RadiatorBreached && owner != 0 && Block.HasPlayerAccess(owner));
+            bool healthy = CircuitReady && !RadiatorBreached && owner != 0 && Block.HasPlayerAccess(owner);
+            long grid = Block.CubeGrid.EntityId;
+            var orientation = Block.Orientation;
+            if (endpoint != null && endpointHealthy == healthy && endpointGrid == grid && endpoint.Revision == CircuitRevision
+                && endpointForward == orientation.Forward && endpointUp == orientation.Up && endpointCentre == centre)
+                return endpoint;
+            Matrix rotation;
+            orientation.GetMatrix(out rotation);
+            endpoint = ThermalEndpoint.At(Entity.EntityId, grid, Spec, rotation, centre, healthy);
             endpoint.Revision = CircuitRevision;
+            endpointGrid = grid; endpointHealthy = healthy; endpointCentre = centre;
+            endpointForward = orientation.Forward; endpointUp = orientation.Up;
             return endpoint;
         }
 
@@ -267,9 +287,18 @@ namespace ArcanePower
             }
         }
 
+        // SE asks every component before serializing the block: world saves,
+        // grid streaming, blueprints and copies all receive current state.
+        public override bool IsSerialized()
+        {
+            try { Save(); }
+            catch (Exception error) { MyLog.Default.WriteLine("ArcanePower: thermal block not saved: " + error.Message); }
+            return base.IsSerialized();
+        }
+
         internal void Save()
         {
-            if (Store == null || preserveInvalidSave || !Store.Valid(Entity.EntityId, Spec.CapacityMJ) || !MyAPIGateway.Multiplayer.IsServer) return;
+            if (!storageReady || Store == null || preserveInvalidSave || !Store.Valid(Entity.EntityId, Spec.CapacityMJ) || !MyAPIGateway.Multiplayer.IsServer) return;
             if (Entity.Storage == null) Entity.Storage = new MyModStorageComponent();
             Entity.Storage[StorageKey] = MyAPIGateway.Utilities.SerializeToXML(Store);
         }

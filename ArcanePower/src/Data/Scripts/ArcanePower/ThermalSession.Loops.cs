@@ -5,18 +5,33 @@ namespace ArcanePower
 {
     public sealed partial class ThermalSession
     {
-        private void AdvanceLoops(Reactor source, List<Reactor> sources, List<ThermalBlock> machines,
-            HashSet<long> claimed)
+        // Rotary joint endpoints depend only on the owner whose access is tested.
+        // Sources with the same owner share one snapshot per frame (read-only).
+        private readonly Dictionary<long, List<ThermalEndpoint>> rotarySnapshots = new Dictionary<long, List<ThermalEndpoint>>();
+        private readonly List<ThermalBlock> circuitMachines = new List<ThermalBlock>();
+
+        private void AdvanceLoops(Reactor source, List<Reactor> sources, HashSet<long> claimed)
         {
             var state = source.Motion.Thermal;
             if (state.Faulted) source.StopForLoopLoss();
             bool running = source.ThermalCanRun;
             var endpoints = new List<ThermalEndpoint> { source.ThermalEndpoint() };
-            var rotary = ThermalPipeJoint.Snapshot(source.Block.OwnerId);
+            long owner = source.Block.OwnerId;
+            List<ThermalEndpoint> rotary;
+            if (!rotarySnapshots.TryGetValue(owner, out rotary))
+                rotarySnapshots[owner] = rotary = ThermalPipeJoint.Snapshot(owner);
             var grids = ThermalNetwork.ConnectedGrids(source.Block.CubeGrid.EntityId, rotary);
-            foreach (var machine in machines)
-                if (!machine.Block.Closed && grids.Contains(machine.Block.CubeGrid.EntityId))
-                    endpoints.Add(machine.Endpoint(source.Block.OwnerId));
+            // Only machines on the connected grids, in the same entity-id order
+            // as a scan of every machine in the world.
+            circuitMachines.Clear();
+            foreach (long grid in grids)
+            {
+                List<ThermalBlock> local;
+                if (machinesByGrid.TryGetValue(grid, out local)) circuitMachines.AddRange(local);
+            }
+            if (grids.Count > 1) circuitMachines.Sort(ById);
+            foreach (var machine in circuitMachines)
+                if (!machine.Block.Closed) endpoints.Add(machine.Endpoint(owner));
             foreach (var other in sources)
                 if (other != source && other.ThermalInitialized && grids.Contains(other.Block.CubeGrid.EntityId))
                     endpoints.Add(other.ThermalEndpoint());

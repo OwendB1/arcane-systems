@@ -19,6 +19,13 @@ namespace ArcanePower
     public sealed partial class ThermalSession
     {
         private const ushort FlowChannel = 49373;
+        // Captures run every 30 frames but only changed views are sent; every
+        // view is re-sent each keyframe. Clients treat a view as current for
+        // one keyframe plus a capture interval plus margin.
+        private const int FlowKeyframeTicks = 120, FlowFreshTicks = 210;
+        private static readonly string[] FlowMaterials = { "ThermalHot", "ThermalCold" };
+        private readonly List<long> closedFlows = new List<long>();
+        private readonly List<ThermalFlowState> flowBatch = new List<ThermalFlowState>(64);
         private bool captureFlow;
         private int flowReceivedAt;
         private readonly Dictionary<long, FlowView> flows = new Dictionary<long, FlowView>();
@@ -33,6 +40,23 @@ namespace ArcanePower
             internal byte NextOpenConnectors;
             internal ThermalIsolationVisuals Valves;
             internal double Distance, Rate, CameraDistance;
+            // Server: last state sent and whether this frame's state differs.
+            internal ThermalFlowState Sent;
+            internal bool Dirty;
+            // Client: last emissive values applied, to skip identical updates.
+            internal uint AppliedStatus, AppliedHot;
+            internal int AppliedIntensity = -1, AppliedAt;
+            internal bool AppliedPipeFault;
+            internal bool? ReactorView;
+        }
+
+        private static bool FlowChanged(ThermalFlowState sent, ThermalFlowState state)
+        {
+            if (sent == null || sent.Mode != state.Mode || sent.Internal != state.Internal
+                || sent.OpenConnectors != state.OpenConnectors || Math.Abs(sent.Rate - state.Rate) > .005
+                || Math.Abs(sent.Heat - state.Heat) > .005 || sent.Ports.Length != state.Ports.Length) return true;
+            for (int i = 0; i < state.Ports.Length; i++) if (sent.Ports[i] != state.Ports[i]) return true;
+            return false;
         }
         private static ThermalModel FlowSpec(IMyEntity entity)
         {
@@ -79,21 +103,32 @@ namespace ArcanePower
             }
             catch (Exception error) { MyLog.Default.WriteLine("ArcanePower: ignored invalid flow packet: " + error.Message); }
         }
-        private void SendFlow(ulong recipient)
+        // recipient 0 broadcasts (all views on keyframes, otherwise changed
+        // views); a single recipient (resync request) always gets every view.
+        private void SendFlow(ulong recipient, bool full = true)
         {
             if (recipient == 0)
             {
-                foreach (var player in PowerNetwork.RemotePlayers) SendFlow(player.SteamUserId);
+                foreach (var player in PowerNetwork.RemotePlayers) SendFlow(player.SteamUserId, player.GetPosition(), full);
+                foreach (var view in flows.Values)
+                    if (full || view.Dirty) { view.Sent = view.State; view.Dirty = false; }
                 return;
             }
-            var batch = new List<ThermalFlowState>();
+            foreach (var player in PowerNetwork.RemotePlayers)
+                if (player.SteamUserId == recipient) { SendFlow(recipient, player.GetPosition(), true); return; }
+        }
+
+        private void SendFlow(ulong recipient, Vector3D viewer, bool full)
+        {
+            flowBatch.Clear();
             foreach (var view in flows.Values)
             {
-                if (!PowerNetwork.CanObserve(recipient, view.Entity)) continue;
-                batch.Add(view.State);
-                if (batch.Count == 64) { SendFlowBatch(batch.ToArray(), recipient); batch.Clear(); }
+                if (!full && !view.Dirty) continue;
+                if (!PowerNetwork.CanObserve(recipient, viewer, view.Entity)) continue;
+                flowBatch.Add(view.State);
+                if (flowBatch.Count == 64) { SendFlowBatch(flowBatch.ToArray(), recipient); flowBatch.Clear(); }
             }
-            if (batch.Count > 0) SendFlowBatch(batch.ToArray(), recipient);
+            if (flowBatch.Count > 0) SendFlowBatch(flowBatch.ToArray(), recipient);
         }
         private static void SendFlowBatch(ThermalFlowState[] states, ulong recipient)
         {
@@ -170,17 +205,23 @@ namespace ArcanePower
         private void UpdateFlow()
         {
             if (MyAPIGateway.Multiplayer.IsServer) ApplyIsolation();
-            if ((captureFlow || isolationChanged) && ready) SendFlow(0);
+            if (captureFlow)
+                foreach (var view in flows.Values) view.Dirty |= FlowChanged(view.Sent, view.State);
+            if ((captureFlow || isolationChanged) && ready) SendFlow(0, captureFlow && tick % FlowKeyframeTicks == 0);
             isolationChanged = false;
             int now = MyAPIGateway.Session.GameplayFrameCounter;
             if (!MyAPIGateway.Multiplayer.IsServer && now - flowReceivedAt > 180 && tick % 120 == 0)
                 PowerNetwork.Send(FlowChannel, new ThermalFlowPacket(), 0);
-            foreach (long id in new List<long>(flows.Keys))
+            closedFlows.Clear();
+            var camera = MyAPIGateway.Utilities.IsDedicated || MyAPIGateway.Session.Camera == null
+                ? Vector3D.Zero : MyAPIGateway.Session.Camera.Position;
+            foreach (var pair in flows)
             {
-                var view = flows[id];
-                if (view.Entity == null || view.Entity.Closed) { if (view.Valves != null) view.Valves.Close(); flows.Remove(id); continue; }
+                long id = pair.Key;
+                var view = pair.Value;
+                if (view.Entity == null || view.Entity.Closed) { if (view.Valves != null) view.Valves.Close(); closedFlows.Add(id); continue; }
                 if (MyAPIGateway.Utilities.IsDedicated) continue;
-                bool current = now - view.Updated <= 90;
+                bool current = now - view.Updated <= FlowFreshTicks;
                 double target = current && view.State.Mode == ThermalFlowMode.Pumping ? view.State.Rate : 0;
                 view.Rate = target > 0 ? view.Rate + (target - view.Rate) * .12 : 0;
                 view.Distance = (view.Distance + view.Rate * 1.25 / 60) % 768;
@@ -204,11 +245,23 @@ namespace ArcanePower
                 float statusIntensity = pipeFault ? .325f : .65f;
                 if (source != null && source.Motion.Critical)
                     statusIntensity *= now % 60 < 30 ? 1f : 0f;
-                entity.SetEmissiveParts("ThermalStatus", status, current ? statusIntensity : 0);
-                entity.SetEmissivePartsForSubparts("ThermalStatus", status, current ? statusIntensity : 0);
                 float intensity = pipeFault ? statusIntensity : (float)(.08 + view.Rate * .65);
                 Color hot = Color.Lerp(new Color(50, 150, 220), new Color(255, 130, 40), (float)view.State.Heat);
-                foreach (string material in new[] { "ThermalHot", "ThermalCold" })
+                // Emissive updates are render messages for every subpart. Send
+                // them only when the visible result changes, re-assert every
+                // two seconds (render objects can be recreated), and not at all
+                // beyond 1 km; returning in range re-applies immediately.
+                if (Vector3D.DistanceSquared(view.Entity.GetPosition(), camera) > 1000 * 1000)
+                { view.AppliedIntensity = -1; UpdateIsolation(view, current); continue; }
+                int applied = current ? (int)Math.Round(statusIntensity * 256) * 4096 + (int)Math.Round(intensity * 256) : 0;
+                if (applied == view.AppliedIntensity && status.PackedValue == view.AppliedStatus && hot.PackedValue == view.AppliedHot
+                    && pipeFault == view.AppliedPipeFault && now - view.AppliedAt < 120)
+                { UpdateIsolation(view, current); continue; }
+                view.AppliedIntensity = applied; view.AppliedStatus = status.PackedValue; view.AppliedHot = hot.PackedValue;
+                view.AppliedPipeFault = pipeFault; view.AppliedAt = now;
+                entity.SetEmissiveParts("ThermalStatus", status, current ? statusIntensity : 0);
+                entity.SetEmissivePartsForSubparts("ThermalStatus", status, current ? statusIntensity : 0);
+                foreach (string material in FlowMaterials)
                 {
                     Color color = pipeFault ? Color.Red : material == "ThermalHot" ? hot : new Color(35, 175, 220);
                     entity.SetEmissiveParts(material, color, current ? intensity : 0);
@@ -216,6 +269,7 @@ namespace ArcanePower
                 }
                 UpdateIsolation(view, current);
             }
+            foreach (long id in closedFlows) flows.Remove(id);
         }
         public override void Draw()
         {
@@ -225,7 +279,7 @@ namespace ArcanePower
             int now = MyAPIGateway.Session.GameplayFrameCounter;
             foreach (var view in flows.Values)
             {
-                if (view.Entity == null || view.Entity.Closed || view.Rate <= .001 || now - view.Updated > 90) continue;
+                if (view.Entity == null || view.Entity.Closed || view.Rate <= .001 || now - view.Updated > FlowFreshTicks) continue;
                 view.CameraDistance = Vector3D.DistanceSquared(view.Entity.GetPosition(), camera);
                 if (view.CameraDistance < 80 * 80) visibleFlow.Add(view);
             }

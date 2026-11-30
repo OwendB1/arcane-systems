@@ -77,6 +77,7 @@ namespace ArcanePower
         public override void UpdateBeforeSimulation()
         {
             if (!IsLive) return;
+            long profiled = ArcaneProfiler.Start();
             RefreshRestPoses();
             if (initializationFrames > 0)
             {
@@ -104,6 +105,7 @@ namespace ArcanePower
                     }
                     UpdateAppearance();
                     UpdateSound();
+                    ArcaneProfiler.Stop(ProfileSection.ReactorTick, profiled);
                     return;
                 }
                 // The thermal session validates circuits and grants paid output
@@ -118,13 +120,22 @@ namespace ArcanePower
             CheckContainment();
             CheckVentRoute();
             UpdateSafety();
+            long section = ArcaneProfiler.Start();
             UpdateFuel();
+            ArcaneProfiler.Stop(ProfileSection.ReactorFuel, section);
+            section = ArcaneProfiler.Start();
             UpdatePower();
+            ArcaneProfiler.Stop(ProfileSection.ReactorPower, section);
             UpdateThermalMode();
             UpdateTiles();
+            section = ArcaneProfiler.Start();
             UpdateMotion();
+            ArcaneProfiler.Stop(ProfileSection.ReactorMotion, section);
+            section = ArcaneProfiler.Start();
             UpdateAppearance();
             UpdateSound();
+            ArcaneProfiler.Stop(ProfileSection.ReactorVisuals, section);
+            ArcaneProfiler.Stop(ProfileSection.ReactorTick, profiled);
         }
 
         private void CheckContainment()

@@ -70,9 +70,12 @@ namespace ArcanePower
             return false;
         }
 
+        private static readonly string[] OutletHatchNames = { "OutletHatch1", "OutletHatch2", "OutletHatch3", "OutletHatch4" };
+
         private void DrawVentOutlet()
         {
             if (Motion.VentOutletId == 0) { ventOutlet = null; outletRest.Clear(); return; }
+            if (!VisualDue) return;
             if (ventOutlet == null || ventOutlet.EntityId != Motion.VentOutletId || ventOutlet.Closed || outletRest.Count == 0)
             {
                 IMyEntity entity;
@@ -87,7 +90,7 @@ namespace ArcanePower
             }
             for (int i = 0; i < 4; i++)
             {
-                string name = "OutletHatch" + (i + 1);
+                string name = OutletHatchNames[i];
                 Matrix pose;
                 MyEntitySubpart part;
                 if (!outletRest.TryGetValue(name, out pose) || !ventOutlet.Subparts.TryGetValue(name, out part)) continue;

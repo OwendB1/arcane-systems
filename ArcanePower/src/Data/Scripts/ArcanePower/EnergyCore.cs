@@ -38,7 +38,7 @@ namespace ArcanePower
         private float reserve = .10f;
         private bool emergencyEnabled = true, emergency, changingLimit, initialized;
         private float outputLimit, inputLimit, stored, capacity, transfer, chargeCeiling;
-        private int tick;
+        private int tick, infoRefreshedAt;
         private string status = "Connecting storage";
         private EnergyBankState bankReplica;
         private long bankControllerId;
@@ -186,9 +186,17 @@ namespace ArcanePower
             return candidate.GameLogic.GetAs<EnergyCore>();
         }
 
+        public override bool IsSerialized()
+        {
+            try { SaveGameplay(); }
+            catch (Exception error) { VRage.Utils.MyLog.Default.WriteLine("ArcanePower: energy core not saved: " + error.Message); }
+            return base.IsSerialized();
+        }
+
         public override void UpdateBeforeSimulation()
         {
             if (!initialized) return;
+            long profiled = ArcaneProfiler.Start();
             UpdateReplication();
             tick = (tick + 1) % 7200;
             if (!MyAPIGateway.Multiplayer.IsServer && tick % 120 == 1 && PowerNetwork.NeedsRemoteRefresh(Entity))
@@ -206,15 +214,16 @@ namespace ArcanePower
                 }
                 UpdateUpkeep();
                 if (IsController) UpdateSurge();
-                block.RefreshCustomInfo();
+                TerminalInfo.Refresh(block, ref infoRefreshedAt);
             }
             UpdateRecovery();
+            // Storage is written by IsSerialized; this is replication only.
             if (tick % 60 == 1 && MyAPIGateway.Multiplayer.IsServer)
-            {
-                SaveGameplay();
                 EnergySession.Broadcast(this);
-            }
+            // Composite logic (another mod on the block) skips IsSerialized.
+            if (tick % 300 == 1 && MyAPIGateway.Multiplayer.IsServer && Entity.GameLogic != this) SaveGameplay();
             if (!MyAPIGateway.Utilities.IsDedicated) Draw();
+            ArcaneProfiler.Stop(ProfileSection.EnergyCores, profiled);
         }
 
         private void ReadSettings()

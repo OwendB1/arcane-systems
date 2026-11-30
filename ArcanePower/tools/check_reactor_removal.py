@@ -47,6 +47,9 @@ using System;
 using System.Text;
 using System.Collections.Generic;
 using VRage;
+// Profiling is a no-op double; production samples only on request.
+enum ProfileSection { ReactorTick, ReactorFuel, ReactorPower, ReactorMotion, ReactorVisuals, ReactorPublish }
+static class ArcaneProfiler { internal static long Start(){return 0;} internal static void Stop(ProfileSection section,long started){} }
 class GatewayRole { public bool IsServer=true; }
 class GatewaySession { public bool CreativeMode; }
 class GatewayUtilities { public bool IsDedicated=true; }

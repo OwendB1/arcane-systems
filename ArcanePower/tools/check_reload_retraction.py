@@ -46,6 +46,9 @@ class GatewayUtilities {
  public string SerializeToXML<T>(T value){using(var w=new StringWriter()){new XmlSerializer(typeof(T)).Serialize(w,value);return w.ToString();}}
 }
 enum VentCommand {Sync}
+// Profiling is a no-op double; production samples only on request.
+enum ProfileSection { ReactorTick, ReactorFuel, ReactorPower, ReactorMotion, ReactorVisuals, ReactorPublish }
+static class ArcaneProfiler { internal static long Start(){return 0;} internal static void Stop(ProfileSection section,long started){} }
 static class VentSession {public static void SendCommand(long id,VentCommand command){}}
 static class PowerNetwork {public static bool NeedsRemoteRefresh(object entity){return false;}}
 static class MyAPIGateway {

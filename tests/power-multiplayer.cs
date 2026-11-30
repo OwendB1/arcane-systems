@@ -62,9 +62,11 @@ namespace Sandbox.ModAPI {
 // NETWORK_PRODUCTION
 
 namespace Acceptance {
+ // Terminal text throttling is presentation only; always refresh in the double.
+ static class TerminalInfo { internal static void Refresh(Block block,ref int refreshedAt){block.RefreshCustomInfo();} }
  class Reactor {
   public Block reactor=new Block();public Block Block{get{return reactor;}}public IMyEntity Entity{get{return reactor;}}public long Id{get{return reactor.EntityId;}}
-  public MotionState Motion=new MotionState();internal bool receivedState;internal int stateAge,appearanceRefresh,Commands;
+  public MotionState Motion=new MotionState();internal bool receivedState;internal int stateAge,appearanceRefresh,infoRefreshedAt,Commands;
   static float[] PowerMW={1000,10000,100000};static int[] TileTypes=new int[3];
   public IMyModel restModel,manifoldModel;public bool manifoldReady;public Dictionary<string,Matrix> restPoses=new Dictionary<string,Matrix>();
   public void RequestVent(bool open){Commands++;}public void RequestVentShieldTest(){Commands++;}public void SetSecurityMode(bool enabled){Commands++;}public void RequestThermalMode(ThermalMode mode){Commands++;}
