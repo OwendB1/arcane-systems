@@ -12,17 +12,19 @@ namespace ArcanePower
         private const long PropulsionChannel = 0x41524350524f5001L;
         private readonly SortedDictionary<long, MyTuple<IMyFunctionalBlock, Func<double, double>>> propulsion =
             new SortedDictionary<long, MyTuple<IMyFunctionalBlock, Func<double, double>>>();
-        private static readonly ThermalModel Charger = Socket("ArcaneThrusters_RecoveryChargerLG",
+        internal const string ChargerSubtype = "ArcaneThrusters_RecoveryChargerLG";
+        private static readonly ThermalModel Charger = Socket(ChargerSubtype, new Vector3I(3, 1, 1),
             new Vector3(3.75f, 0, 0), Vector3.Right);
 
         // Reactor heat reaches Arcane Thrusters only through recovery chargers,
-        // which store it as plasma for any engine.
-        private static ThermalModel ModelFor(string subtype)
+        // which store it as plasma for any hydrogen thruster. The construction
+        // guide resolves the same socket, so it can place and check chargers.
+        internal static ThermalModel ModelFor(string subtype)
         { return subtype == Charger.Subtype ? Charger : null; }
 
-        private static ThermalModel Socket(string subtype, Vector3 position, Vector3 normal)
+        private static ThermalModel Socket(string subtype, Vector3I cells, Vector3 position, Vector3 normal)
         {
-            return new ThermalModel { Subtype = subtype, Kind = ThermalKind.Pipe,
+            return new ThermalModel { Subtype = subtype, Cells = cells, Kind = ThermalKind.Pipe,
                 Ports = new[] { new ThermalPort("CO2", position, normal, Vector3.Up) } };
         }
 

@@ -679,7 +679,7 @@ pass. Temporary test logs are pruned after recording these results.
 
 Recovery chargers are the only Arcane Thrusters endpoint. Each attaches to one
 Brayton circuit through its duplex flange and stores circuit heat as plasma for
-any Arcane engine. Every charger follows one rule, applied after the circuit's
+any hydrogen thruster. Every charger follows one rule, applied after the circuit's
 coolers have rejected what they can:
 
 1. The circuit's remaining backlog is offered first. This includes heat retained

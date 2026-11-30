@@ -12,6 +12,9 @@ placement arrows. Aim at an existing thermal block within 20 m to inspect its
 connected assembly while welding or checking a finished build. Use the full HUD
 for instructions and arrows. Minimal HUD retains socket markers; HUD off, chat
 and menus hide the guide.
+The guide also covers the Arcane Thrusters recovery charger. It resolves the
+charger's duplex socket from the same propulsion bridge the circuit uses, so the
+charger gets placement arrows and pipes ending at its flange read as connected.
 Type **`/ap guide`** in chat to toggle all construction instructions and placement
 highlights. This preference is saved locally between sessions and affects only
 your client. Use the same command to restore the guide. The command is also

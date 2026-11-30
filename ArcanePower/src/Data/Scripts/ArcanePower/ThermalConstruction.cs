@@ -35,7 +35,9 @@ namespace ArcanePower
                 case ThermalKind.AirCooler: return "Connect the rear cooling socket. Mount casing flush in hull; keep 2.5 m clear beyond both front fan guards. Blocked exhaust stops cooling; needs atmosphere and circulation.";
                 case ThermalKind.Radiator: return "Airtight 1x1x1 hull mount; connect cooling underneath. Add up to three separate panels above; the base provides no cooling. Panels track edge-on to the sun; keep their 3x2x3 sweep and both faces clear.";
                 case ThermalKind.HullRadiator: return "Airtight fixed radiator: 1 deep x 2 high x 3 wide. Tile matching edges on all four sides; normal H/C pipes use the lower rear socket. Hull sockets self-seal when a neighbor is removed. Failed radiators retain the pipe path with no cooling. Keep the front exposed and reactor circuits separate.";
-                default: return model.Subtype.EndsWith("ReactorAdapter") || model.Subtype.EndsWith("ReactorAdapterBare")
+                default: return model.Subtype == ThermalSession.ChargerSubtype
+                    ? "Arcane Thrusters recovery charger. Fit its duplex flange to one manifold circuit with H aligned. Its conveyor end reaches this ship's hydrogen and any connected plasma tank. It charges whenever the circuit has heat."
+                    : model.Subtype.EndsWith("ReactorAdapter") || model.Subtype.EndsWith("ReactorAdapterBare")
                     ? "Offset inlet connects only to the reactor vessel; the opposite end connects to normal pipes. Bridge the 170 mm socket offset and keep H aligned."
                     : "Duplex H/C pipe within one manifold circuit. Align H with H and C with C. Seal unused junction mouths with end caps. A breach closes that circuit at the reactor.";
             }

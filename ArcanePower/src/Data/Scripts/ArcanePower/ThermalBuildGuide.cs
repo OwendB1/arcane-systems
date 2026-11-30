@@ -111,6 +111,15 @@ namespace ArcanePower
                 && !MyAPIGateway.Gui.IsCursorVisible && !MyAPIGateway.Gui.ChatEntryVisible;
         }
 
+        // Power's own blocks, plus the sockets other Arcane mods register through the
+        // propulsion bridge (the Thrusters recovery charger).
+        private static bool TryModel(string subtype, out ThermalModel model)
+        {
+            if (ThermalModels.All.TryGetValue(subtype, out model)) return true;
+            model = ThermalSession.ModelFor(subtype);
+            return model != null;
+        }
+
         private void Refresh()
         {
             Hide();
@@ -125,7 +134,7 @@ namespace ArcanePower
             IMySlimBlock aimed = null;
             if (preview)
             {
-                if (!ThermalModels.All.TryGetValue(definition.Id.SubtypeName, out model)) return;
+                if (!TryModel(definition.Id.SubtypeName, out model)) return;
                 if (model.Kind == ThermalKind.Reactor) return;
                 var box = builder.GetBuildBoundingBox();
                 // GetBuildBoundingBox can replace its centre with the add-cell
@@ -146,7 +155,7 @@ namespace ArcanePower
             else
             {
                 aimed = AssemblyVessel(Aim());
-                if (aimed == null || !ThermalModels.All.TryGetValue(aimed.BlockDefinition.Id.SubtypeName, out model)) return;
+                if (aimed == null || !TryModel(aimed.BlockDefinition.Id.SubtypeName, out model)) return;
                 var terminal = aimed.FatBlock as IMyTerminalBlock;
                 if (terminal != null && !terminal.HasPlayerAccess(MyAPIGateway.Session.Player.IdentityId))
                 { Show(model, "Access denied: construction inspection unavailable", null); return; }
@@ -172,13 +181,15 @@ namespace ArcanePower
             foreach (var member in assemblyGrids.Values)
             {
                 var local = new List<IMySlimBlock>();
-                member.GetBlocks(local, b => ThermalModels.All.ContainsKey(b.BlockDefinition.Id.SubtypeName));
+                ThermalModel found;
+                member.GetBlocks(local, b => TryModel(b.BlockDefinition.Id.SubtypeName, out found));
                 blocks.AddRange(local);
             }
             for (int i = 0; i < blocks.Count; i++)
             {
                 var block = blocks[i];
-                var spec = ThermalModels.All[block.BlockDefinition.Id.SubtypeName];
+                ThermalModel spec;
+                TryModel(block.BlockDefinition.Id.SubtypeName, out spec);
                 Matrix orientation;
                 block.Orientation.GetMatrix(out orientation);
                 Vector3 at = block.FatBlock == null ? (Vector3)(block.Min + block.Max) * (block.CubeGrid.GridSize * .5f)

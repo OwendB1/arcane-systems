@@ -250,9 +250,15 @@ harness = r'''
   static void Tracking(){
    var session=CoreHazards.Reset();var r=Running();r.ReadyVent();r.UpdateCriticalCore();r.TryReleasePayload();var core=session.cores[0];
    var carrier=(MyCubeGrid)MyAPIGateway.Entities.All[core.CarrierId];carrier.WorldMatrix=MatrixD.CreateTranslation(-900,40,75);core.Fuse=0;
-   MyExplosions.Allowed=false;session.UpdateBeforeSimulation();
-   Need(session.cores.Count==1 && !carrier.Closed,"refused explosion retains armed carrier for retry");
-   MyExplosions.Allowed=true;session.UpdateBeforeSimulation();
+   MyExplosions.Allowed=false;session.UpdateBeforeSimulation();MyExplosions.Allowed=true;
+   Need(session.cores.Count==0 && carrier.Closed && MyExplosions.Blasts.Count==0,"refused explosion disperses the expired core instead of retrying forever");
+   session=CoreHazards.Reset();r=Running();r.UpdateCriticalCore();core=session.cores[0];core.Fuse=0;
+   MyExplosions.Allowed=false;session.UpdateBeforeSimulation();MyExplosions.Allowed=true;
+   Need(core.CarrierId==0 && session.cores.Count==0 && MyExplosions.Blasts.Count==0 && MyAPIGateway.Entities.Creates==0,"refused contained explosion discards the core without a blast or physical ball");
+   Need(!r.reactor.Enabled && r.Motion.Core==CorePhase.Off && !r.Motion.Critical && r.Motion.Heat==0 && r.Motion.InstalledTiles==0,"discarded contained core leaves its reactor Off with tiles spent");
+   session=CoreHazards.Reset();r=Running();r.ReadyVent();r.UpdateCriticalCore();r.TryReleasePayload();core=session.cores[0];
+   carrier=(MyCubeGrid)MyAPIGateway.Entities.All[core.CarrierId];carrier.WorldMatrix=MatrixD.CreateTranslation(-900,40,75);core.Fuse=0;
+   session.UpdateBeforeSimulation();
    Need(session.cores.Count==0 && carrier.Closed && MyExplosions.Blasts.Count==1,"detonation consumes one carrier and one hazard");
    var blast=MyExplosions.Blasts[0];Need(blast.Sphere.Center==carrier.WorldMatrix.Translation,"blast follows moved core, not reactor");
    Need(blast.OriginEntity==0 && blast.OwnerEntity==r.Entity,"source attribution cannot exclude the source grid from explosion damage");

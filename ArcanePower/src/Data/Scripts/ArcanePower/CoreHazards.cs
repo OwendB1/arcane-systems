@@ -270,7 +270,8 @@ namespace ArcanePower
                     {
                         core.PeakHeat = Math.Max(core.PeakHeat, core.Heat);
                         AdvanceFuse(core);
-                        if (core.Fuse > 0 || !Explode(core)) continue;
+                        if (core.Fuse > 0) continue;
+                        Explode(core);
                     }
                     else if (core.Decay > 0) continue;
                     if (carrier != null && !carrier.Closed) carrier.Close();
@@ -281,7 +282,7 @@ namespace ArcanePower
             if (!MyAPIGateway.Utilities.IsDedicated) DrawCores();
         }
 
-        private static bool Explode(CoreHazard core)
+        private static void Explode(CoreHazard core)
         {
             // Damage scales directly; radius scales with the cube root. Read the
             // large warhead baseline from this world's loaded SE definitions.
@@ -305,18 +306,19 @@ namespace ArcanePower
             };
             IMyEntity source;
             if (MyAPIGateway.Entities.TryGetEntityById(core.SourceId, out source)) explosion.OwnerEntity = source as MyEntity;
-            // Retry if SE declines the explosion (for example world damage permissions). A failed enqueue
-            // must not erase a live critical core from the persistent ledger.
-            if (!MyExplosions.AddExplosion(ref explosion)) return false;
+            // SE refuses explosions only when the world's global permissions forbid damage. Every
+            // retry would be refused too, leaving a zero-fuse core in the ledger forever, so the
+            // core disperses without damage instead.
+            bool detonated = MyExplosions.AddExplosion(ref explosion);
             if (core.CarrierId == 0 && source != null && !source.Closed)
             {
                 var reactor = source.GameLogic.GetAs<Reactor>();
                 if (reactor != null) reactor.CoreDetonated();
             }
             MyLog.Default.WriteLine("ArcanePower: tier " + core.Tier + " core source=" + core.SourceId
-                + " carrier=" + core.CarrierId + " detonated at " + core.Position
-                + ", damage=" + damage + ", radius=" + radius);
-            return true;
+                + " carrier=" + core.CarrierId + (detonated
+                    ? " detonated at " + core.Position + ", damage=" + damage + ", radius=" + radius
+                    : " dispersed without damage at " + core.Position + " (world damage is disabled)"));
         }
 
         internal static float EjectedCountdown(long sourceId, out int count)

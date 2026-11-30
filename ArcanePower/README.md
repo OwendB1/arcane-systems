@@ -13,7 +13,7 @@ their mirrored partner: turbines, roll adapters and rolled elbows. Turbines
 are two cells thick, so a mirrored copy can land one cell off the mirror plane;
 a crossover's mirrored copy twists the other way, but its sockets still line up.
 Brayton circuits can also supply Arcane Thrusters recovery chargers, which
-store circuit heat as plasma for any Arcane engine; see [the Thrusters integration](THERMAL-RUNTIME.md#arcane-thrusters-integration).
+store circuit heat as plasma for any hydrogen thruster; see [the Thrusters integration](THERMAL-RUNTIME.md#arcane-thrusters-integration).
 
 Version **0.6.0** fixes the multiplayer reactor dashboard getting stuck on
 `WAITING FOR REACTOR STATE` and speeds up world loading in singleplayer and
