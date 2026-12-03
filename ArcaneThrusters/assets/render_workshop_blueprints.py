@@ -9,6 +9,7 @@ Source blends are only read; nothing is saved back.
 import bmesh
 import bpy
 import math
+import os
 import sys
 from pathlib import Path
 from mathutils import Matrix, Vector
@@ -19,17 +20,12 @@ OUT = ROOT / '.cache/workshop-blueprints'
 
 # label, blend, scene, camera direction. Engines exhaust along authoring -Y.
 JOBS = [
-    ('ship-main', 'arcane-main-lg-open.blend', 'ArcaneThrusters_DualModeThrusterLG', (11, -14, 7)),
-    ('ship-main-rear', 'arcane-main-lg-open.blend', 'ArcaneThrusters_DualModeThrusterLG', (-10, 14, 8)),
-    ('ship-main-hull', 'arcane-main-lg-hull.blend', 'ArcaneThrusters_DualModeThrusterLG_Hull', (11, -14, 7)),
     ('shuttle', 'arcane-shuttle-nozzle.blend', 'ArcaneThrusters_DualModeThrusterSG', (11, -14, 7)),
     ('shuttle-hull', 'arcane-shuttle-hull.blend', 'ArcaneThrusters_DualModeThrusterSG_Hull', (11, -14, 7)),
-    ('vacuum', 'arcane-vacuum-lg-open.blend', 'ArcaneThrusters_VacuumLG', (11, -14, 7)),
-    ('vacuum-hull', 'arcane-vacuum-lg-hull.blend', 'ArcaneThrusters_VacuumLG_Hull', (11, -14, 7)),
-    ('atmospheric', 'arcane-atmospheric-lg-open.blend', 'ArcaneThrusters_AtmosphericLG', (11, -14, 7)),
-    ('atmospheric-hull', 'arcane-atmospheric-lg-hull.blend', 'ArcaneThrusters_AtmosphericLG_Hull', (11, -14, 7)),
     ('tank-lg', 'arcane-plasma-tanks.blend', 'ArcaneThrusters_PlasmaTankLG', (10, -14, 9)),
     ('tank-sg', 'arcane-plasma-tanks.blend', 'ArcaneThrusters_PlasmaTankSG', (10, -14, 9)),
+    ('reservoir', 'arcane-plasma-tanks.blend', 'ArcaneThrusters_PlasmaReservoirLG', (10, -14, 9)),
+    ('tank-small', 'arcane-plasma-tanks.blend', 'ArcaneThrusters_PlasmaTankSmallSG', (10, -14, 9)),
     ('charger', 'arcane-recovery-charger.blend', 'ArcaneThrusters_RecoveryChargerLG', (10, -14, 9)),
 ]
 
@@ -55,7 +51,8 @@ def setup(active):
     prefs = bpy.context.preferences.addons['cycles'].preferences
     prefs.compute_device_type = 'OPTIX'
     prefs.get_devices()
-    if any(d.type == 'OPTIX' for d in prefs.devices):
+    # ARCANE_CPU=1 renders on the CPU, for example while the game holds the GPU.
+    if not os.environ.get('ARCANE_CPU') and any(d.type == 'OPTIX' for d in prefs.devices):
         for device in prefs.devices: device.use = device.type == 'OPTIX'
         scene.cycles.device = 'GPU'
     scene.render.resolution_x = scene.render.resolution_y = 1200

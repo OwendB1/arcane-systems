@@ -35,19 +35,30 @@ def export_tank(scene, output):
         if obj.type == 'MESH' and obj.data.users > 1:
             obj.data = obj.data.copy()
     hulls = cols["hkt"][0] if cols["hkt"] else collections.create_seut_collection(scene, "hkt", ref_col=main)
+    reservoir = scene.name.endswith("PlasmaReservoirLG")
+    if reservoir:
+        # SE allows ten collision shapes. The reservoir's frame closes every face of its
+        # 3 x 3 x 3 cells, so one box matches what players can touch.
+        h = 3.75
+        corners = [(x, y, z) for x in (-h, h) for y in (-h, h) for z in (-h, h)]
+        faces = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+        mesh = bpy.data.meshes.new("Reservoir envelope")
+        mesh.from_pydata(corners, [], faces)
+        hulls.objects.link(bpy.data.objects.new("Hull / Reservoir envelope", mesh))
     for obj in meshes:
-        if any(s in obj.name for s in ("Pressure vessel", "Mounting skid", "Conveyor bulkhead", "Exchanger bulkhead", "Service box")):
+        if not reservoir and any(s in obj.name for s in ("Pressure vessel", "Mounting skid", "Conveyor bulkhead", "Exchanger bulkhead", "Service box")):
             hull = obj.copy()
             hull.name = "Hull / " + obj.name
             hulls.objects.link(hull)
-    assert len(hulls.objects) == 6
+    assert len(hulls.objects) == (1 if reservoir else 6), len(hulls.objects)
     build_lods(scene, main)
     for index in (1, 2, 3):
         col = next((c for c in cols['bs'] or [] if c.seut.type_index == index), None)
         if col is None:
             col = collections.create_seut_collection(scene, "bs", index)
         for obj in meshes:
-            structure = any(s in obj.name for s in ("Mounting skid", "Cast saddle", "Conveyor bulkhead", "Exchanger bulkhead"))
+            structure = any(s in obj.name for s in ("Mounting skid", "Cast saddle", "Conveyor bulkhead", "Exchanger bulkhead",
+                                                    "Frame post", "Frame cross", "Edge rail", "Corner column", "Vessel strut"))
             vessel = any(s in obj.name for s in ("Pressure vessel", "Field winding", "Field supply bus"))
             if structure or (index >= 2 and vessel) or (index == 3 and "Segmented armor" in obj.name):
                 part = obj.copy()
@@ -59,8 +70,28 @@ def export_tank(scene, output):
     export_collections(scene, output)
 
 
+def root_main(scene, main):
+    """Hang the main model from one root, as Arcane Power's models do.
+
+    MwmBuilder reads mesh sections only from the children of the first top-level
+    node. Without a root, the conveyor port sections never reach the MWM and SE
+    draws its fallback dummy box instead of highlighting the port.
+    """
+    name = scene.name + " root"
+    if name in main.objects:
+        return
+    root = bpy.data.objects.new(name, None)
+    main.objects.link(root)
+    for obj in list(main.objects):
+        if obj is not root and obj.parent is None:
+            world = obj.matrix_world.copy()
+            obj.parent = root
+            obj.matrix_world = world
+
+
 def export_collections(scene, output, collision=True):
     cols = collections.get_collections(scene)
+    root_main(scene, cols["main"][0])
     def show(layer):
         layer.hide_viewport = False
         for child in layer.children:

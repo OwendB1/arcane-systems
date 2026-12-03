@@ -29,11 +29,10 @@ namespace ArcaneThrusters
         protected override void UnloadData() { Engines.Clear(); }
     }
 
-    [MyEntityComponentDescriptor(typeof(MyObjectBuilder_Thrust), false,
-        "ArcaneThrusters_DualModeThrusterSG", "ArcaneThrusters_DualModeThrusterSG_Hull",
-        "ArcaneThrusters_DualModeThrusterLG", "ArcaneThrusters_DualModeThrusterLG_Hull",
-        "ArcaneThrusters_VacuumLG", "ArcaneThrusters_VacuumLG_Hull",
-        "ArcaneThrusters_AtmosphericLG", "ArcaneThrusters_AtmosphericLG_Hull")]
+    // The Shuttle Main hides the native flame and draws its whole exhaust here. Every
+    // other hydrogen thruster keeps its own flame; the plasma plume fades in over it
+    // only while the engine is boosting.
+    [MyEntityComponentDescriptor(typeof(MyObjectBuilder_Thrust), false)]
     public sealed class DrivePlume : MyGameLogicComponent
     {
         private static readonly MyStringId Envelope = MyStringId.GetOrCompute("ArcaneThrusters_Envelope");
@@ -45,7 +44,7 @@ namespace ArcaneThrusters
         private readonly List<Matrix> markers = new List<Matrix>(3);
         private IMyThrust engine;
         private IMyModel model;
-        private NozzleGimbal gimbal;
+        private bool own;
         private int paidFrame = -1000;
         private float paidFraction;
         private int nextDensitySample;
@@ -56,8 +55,8 @@ namespace ArcaneThrusters
         public override void UpdateOnceBeforeFrame()
         {
             engine = (IMyThrust)Entity;
-            if (MyAPIGateway.Utilities.IsDedicated || engine.CubeGrid.Physics == null) return;
-            gimbal = engine.GameLogic.GetAs<NozzleGimbal>();
+            if (MyAPIGateway.Utilities.IsDedicated || engine.CubeGrid.Physics == null || !EngineFeed.BurnsHydrogen(engine)) return;
+            own = engine.BlockDefinition.SubtypeName.StartsWith("ArcaneThrusters_");
             PlumeRenderer.Engines.Add(this);
         }
 
@@ -81,7 +80,7 @@ namespace ArcaneThrusters
                 ? paidFraction : 0;
             float power = engine.MaxEffectiveThrust > 0
                 ? MathHelper.Clamp(engine.CurrentThrust / engine.MaxEffectiveThrust, 0f, 1f) : 0;
-            if (power <= .001f) return;
+            if (power <= .001f || !own && paid <= .001f) return;
 
             if (model != Entity.Model)
             {
@@ -97,8 +96,8 @@ namespace ArcaneThrusters
                 }
             }
 
-            Vector4 tint = Vector4.Lerp(Hydrogen, Plasma, paid);
-            Vector4 core = CoolCore;
+            Vector4 tint = own ? Vector4.Lerp(Hydrogen, Plasma, paid) : Plasma * paid;
+            Vector4 core = own ? CoolCore : CoolCore * paid;
             float light = (float)Math.Sqrt(power);
             int frame = MyAPIGateway.Session.GameplayFrameCounter;
             if (frame >= nextDensitySample)
@@ -115,7 +114,6 @@ namespace ArcaneThrusters
             {
                 Matrix marker = markers[i];
                 Vector3 exit = marker.Translation, axis = Vector3.Normalize(marker.Forward);
-                if (gimbal != null) gimbal.PoseExhaust(i, ref exit, ref axis);
                 Vector3 dir = (Vector3)Vector3D.TransformNormal(axis, world);
                 float radius = marker.Right.Length() * .5f;
                 float recess = radius * .08f;
@@ -150,7 +148,7 @@ namespace ArcaneThrusters
                 }
                 if (facing > 0)
                 {
-                    // Keep the luminous aperture in the plane of the gimballed lip.
+                    // Keep the luminous aperture in the plane of the lip.
                     Vector3 left = Vector3.Normalize(Vector3.Cross((Vector3)world.Up, dir));
                     Vector3 up = Vector3.Cross(dir, left);
                     MyTransparentGeometry.AddBillboardOriented(Mouth, Vector4.Lerp(tint, core, .26f) * (light * facing),

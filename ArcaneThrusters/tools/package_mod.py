@@ -73,24 +73,26 @@ def main():
         raise ValueError("Expected one hydrogen recovery charger")
     if plasma_count != 1:
         raise ValueError(f"Expected one definition for {plasma_id}, found {plasma_count}")
-    if sorted(tanks) != [("Large", "ArcaneThrusters_PlasmaTankLG"), ("Small", "ArcaneThrusters_PlasmaTankSG")]:
-        raise ValueError(f"Expected a carrier tank and a shuttle tank, found {tanks}")
+    if sorted(tanks) != [("Large", "ArcaneThrusters_PlasmaReservoirLG"), ("Large", "ArcaneThrusters_PlasmaTankLG"),
+                         ("Small", "ArcaneThrusters_PlasmaTankSG"), ("Small", "ArcaneThrusters_PlasmaTankSmallSG")]:
+        raise ValueError(f"Expected carrier, reservoir, shuttle and small plasma tanks, found {tanks}")
     expected = [
         ("ArcaneThrusters_" + family + suffix, grid, ("3", "3", depth), airtight)
         for family, grid, open_depth, hull_depth in (
             ("DualModeThrusterSG", "Small", "5", "5"),
-            ("DualModeThrusterLG", "Large", "3", "3"),
-            ("AtmosphericLG", "Large", "2", "2"),
-            ("VacuumLG", "Large", "3", "4"),
         )
         for suffix, depth, airtight in (("", open_depth, "false"), ("_Hull", hull_depth, "true"))
     ]
     if sorted(engines) != sorted(expected):
         raise ValueError(f"Unexpected engine subtypes, sizes or airtight flags: {engines}")
-    group = ElementTree.parse(source / "Data/CubeBlocks/ThrusterVariants.sbc").find("BlockVariantGroups/BlockVariantGroup")
+    groups = ElementTree.parse(source / "Data/CubeBlocks/ThrusterVariants.sbc").findall("BlockVariantGroups/BlockVariantGroup")
+    storage = [b.get("Subtype") for b in groups[1].findall("Blocks/Block")]
+    if sorted(storage) != sorted(t[1] for t in tanks):
+        raise ValueError(f"The plasma storage scroll group must contain every plasma tank exactly once: {storage}")
+    group = groups[0]
     members = [b.get("Subtype") for b in group.findall("Blocks/Block") if b.get("Type") == "MyObjectBuilder_Thrust"]
     if sorted(members) != sorted(engine[0] for engine in engines):
-        raise ValueError("The thruster scroll group must contain all ten engine mounts exactly once")
+        raise ValueError("The thruster scroll group must contain both Shuttle Main mounts exactly once")
     category = ElementTree.parse(source / "Data/BlockCategories.sbc").find("CategoryClasses/Category")
     tiles = {n.text for n in category.findall("ItemIds/string")}
     if category.findtext("StrictSearch") != "true" or tiles != {
@@ -115,22 +117,10 @@ def main():
             if stream.read(4) != b"DDS ":
                 raise ValueError(f"Invalid plume sprite {name}")
 
-    for family, banks in (("DualModeThrusterLG", 1), ("AtmosphericLG", 1), ("VacuumLG", 3)):
-        for bank in range(1, banks + 1):
-            for axis in ("Yaw", "Pitch"):
-                for level in ("", "_LOD1", "_LOD2"):
-                    name = f"ArcaneThrusters_{family}_{axis}{bank:02}{level}.mwm"
-                    with (source / "Models/Cubes/large" / name).open("rb") as stream:
-                        if stream.read(6) != b"\x05Debug":
-                            raise ValueError(f"Invalid steering subpart {name}")
-
     for name in ("PlasmaTank.cs", "FieldTelemetry.cs", "RecoveryCharger.cs", "EngineFeed.cs",
-                 "PlasmaDrive.cs", "PropulsionRates.cs", "BoostInput.cs", "BoostBinding.cs", "NozzleGimbal.cs", "DrivePlume.cs", "PropulsionLcd.cs"):
+                 "PlasmaDrive.cs", "PropulsionRates.cs", "BoostInput.cs", "BoostBinding.cs", "DrivePlume.cs", "PropulsionLcd.cs"):
         if not (source / "Data/Scripts/ArcaneThrusters" / name).is_file():
             raise ValueError(f"Missing propulsion script {name}")
-
-    if not (source / "Examples/LanderAssist.cs").is_file():
-        raise ValueError("Missing programmable-block lander assist example")
 
     output = mod / "artifacts" / "ArcaneThrusters.zip"
     output.parent.mkdir(exist_ok=True)

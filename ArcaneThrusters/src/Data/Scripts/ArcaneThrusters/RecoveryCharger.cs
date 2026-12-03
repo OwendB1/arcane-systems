@@ -21,7 +21,11 @@ namespace ArcaneThrusters
         private const double HeatPerLitre = PropulsionRates.PlasmaHeatMJPerLitre, PowerPerLitre = .02;
         // 1 GW of circuit heat and 20 MW of ionizer power make 1,000 L/s.
         private const float MaxMW = 20;
+        private static readonly MyDefinitionId Hydrogen = MyDefinitionId.Parse("GasProperties/Hydrogen");
         private readonly List<IMyGasTank> destinations = new List<IMyGasTank>();
+        private readonly List<IMyGasTank> sources = new List<IMyGasTank>();
+        private readonly List<IMyGasTank> scanned = new List<IMyGasTank>();
+        private string state = "Waiting for circuit heat";
         private IMyGasTank feed;
         private MyResourceSinkComponent sink;
         private Func<float> native;
@@ -61,22 +65,78 @@ namespace ArcaneThrusters
         public override void UpdateAfterSimulation10()
         {
             if (MyAPIGateway.Session.GameplayFrameCounter - lastOffer > 1)
-            { wanted = 0; produced = 0; }
+            { wanted = 0; produced = 0; state = feed.Enabled ? "Waiting for circuit heat: reactor off or circuit incomplete" : "Off"; }
             sink.Update();
             if (MyAPIGateway.Session.GameplayFrameCounter % 60 < 10)
             {
-                var snapshot = new FieldReading { EntityId = feed.EntityId, Demand = wanted, LitresPerSecond = produced };
+                var snapshot = new FieldReading { EntityId = feed.EntityId, State = state, Demand = wanted, LitresPerSecond = produced };
                 ShowReading(snapshot);
                 FieldTelemetry.Send(feed, snapshot);
             }
         }
 
-        private bool Eligible(IMyGasTank t)
+        private bool Reachable(IMyGasTank t)
         {
-            var definition = t.SlimBlock.BlockDefinition as MyGasTankDefinition;
-            return !t.MarkedForClose && t.IsWorking && t.FilledRatio < 1 && t.HasInventory
-                && definition != null && definition.StoredGasId == Plasma && t.HasPlayerAccess(feed.OwnerId)
+            return !t.MarkedForClose && t.IsWorking && t.HasInventory && t.HasPlayerAccess(feed.OwnerId)
                 && feed.GetInventory().IsConnectedTo(t.GetInventory());
+        }
+
+        // Charging needs no Stockpile anywhere. Hydrogen comes from the charger's own
+        // buffer and its own ship's hydrogen tanks, never from docked craft. Plasma goes
+        // to every connected plasma tank, docked craft first, so a locked shuttle fills
+        // without switching its tank to Stockpile.
+        private void Scan()
+        {
+            destinations.Clear();
+            sources.Clear();
+            scanned.Clear();
+            var terminal = MyAPIGateway.TerminalActionsHelper.GetTerminalSystemForGrid(feed.CubeGrid);
+            if (terminal != null) terminal.GetBlocksOfType(scanned, t => t != feed);
+            sources.Add(feed);
+            foreach (var tank in scanned)
+            {
+                var gas = (tank.SlimBlock.BlockDefinition as MyGasTankDefinition).StoredGasId;
+                if (gas == Plasma) destinations.Add(tank);
+                else if (gas == Hydrogen && tank.CubeGrid.IsSameConstructAs(feed.CubeGrid)) sources.Add(tank);
+            }
+            destinations.Sort((a, b) => Docked(b).CompareTo(Docked(a)));
+            scanned.Clear();
+        }
+
+        private bool Docked(IMyGasTank tank) { return !tank.CubeGrid.IsSameConstructAs(feed.CubeGrid); }
+
+        private double HydrogenAvailable()
+        {
+            double total = 0;
+            foreach (var tank in sources)
+                if (tank == feed || !tank.Stockpile && Reachable(tank)) total += tank.Capacity * tank.FilledRatio;
+            return total;
+        }
+
+        // Draws hydrogen from the buffer first, then the ship's tanks.
+        private double DrawHydrogen(double litres)
+        {
+            double drawn = 0;
+            foreach (var tank in sources)
+            {
+                if (drawn >= litres) break;
+                if (tank != feed && (tank.Stockpile || !Reachable(tank)) || tank.FilledRatio <= 0) continue;
+                double before = tank.FilledRatio;
+                tank.ChangeFilledRatio(Math.Max(0, before - (litres - drawn) / tank.Capacity), true);
+                drawn += Math.Max(0, (before - tank.FilledRatio) * tank.Capacity);
+            }
+            return drawn;
+        }
+
+        private void ReturnHydrogen(double litres)
+        {
+            foreach (var tank in sources)
+            {
+                if (litres <= .000001) return;
+                double before = tank.FilledRatio;
+                tank.ChangeFilledRatio(Math.Min(1, before + litres / tank.Capacity), true);
+                litres -= Math.Max(0, (tank.FilledRatio - before) * tank.Capacity);
+            }
         }
 
         private double ConvertHeat(double offeredMJ)
@@ -84,42 +144,43 @@ namespace ArcaneThrusters
             lastOffer = MyAPIGateway.Session.GameplayFrameCounter;
             wanted = 0;
             produced = 0;
-            if (feed.MarkedForClose || !feed.Enabled || !feed.IsFunctional || !feed.HasInventory
-                || offeredMJ <= 0 || feed.FilledRatio <= 0) return 0;
+            if (feed.MarkedForClose || !feed.Enabled || !feed.IsFunctional || !feed.HasInventory)
+            { state = "Off"; return 0; }
+            if (offeredMJ <= 0) { state = "Waiting for circuit heat"; return 0; }
             if (lastOffer >= nextScan)
             {
-                destinations.Clear();
-                var terminal = MyAPIGateway.TerminalActionsHelper.GetTerminalSystemForGrid(feed.CubeGrid);
-                if (terminal != null) terminal.GetBlocksOfType(destinations, t => t != feed
-                    && (t.SlimBlock.BlockDefinition as MyGasTankDefinition).StoredGasId == Plasma);
+                Scan();
                 nextScan = lastOffer + 60;
             }
+            double hydrogen = HydrogenAvailable();
+            if (hydrogen <= 0) { state = "No hydrogen on this ship"; return 0; }
             var power = MyResourceDistributorComponent.ElectricityId;
             double delivered = Math.Max(0, sink.CurrentInputByType(power) - native());
-            double remaining = Math.Min(offeredMJ / HeatPerLitre, feed.Capacity * feed.FilledRatio);
+            double remaining = Math.Min(offeredMJ / HeatPerLitre, hydrogen);
             double consumed = 0, unallocated = remaining;
+            bool room = false;
             foreach (var tank in destinations)
             {
-                if (!Eligible(tank)) continue;
+                if (tank.FilledRatio >= 1 || !Reachable(tank)) continue;
+                room = true;
                 double demand = Math.Min(remaining, (1 - tank.FilledRatio) * tank.Capacity);
                 double requested = Math.Min(demand, unallocated);
                 wanted = (float)Math.Min(MaxMW, wanted + requested * PowerPerLitre * 60);
                 unallocated -= requested;
                 double batch = Math.Min(demand, delivered / (60 * PowerPerLitre) - consumed);
                 if (batch <= .000001) continue;
-                double before = feed.FilledRatio;
-                feed.ChangeFilledRatio(Math.Max(0, before - batch / feed.Capacity), true);
-                double removed = Math.Max(0, (before - feed.FilledRatio) * feed.Capacity);
+                double removed = DrawHydrogen(batch);
                 double start = tank.FilledRatio;
-                tank.ChangeFilledRatio(Math.Min(1, start + Math.Min(batch, removed) / tank.Capacity), true);
+                tank.ChangeFilledRatio(Math.Min(1, start + removed / tank.Capacity), true);
                 double accepted = Math.Max(0, (tank.FilledRatio - start) * tank.Capacity);
-                if (removed > accepted + .000001)
-                    feed.ChangeFilledRatio(Math.Min(1, feed.FilledRatio + (removed - accepted) / feed.Capacity), true);
+                if (removed > accepted + .000001) ReturnHydrogen(removed - accepted);
                 consumed += accepted;
                 remaining -= accepted;
                 if (remaining <= .000001) break;
             }
             produced = consumed * 60;
+            state = !room ? "Plasma storage full or not connected" : consumed > 0 ? "Charging"
+                : "Waiting for ionizer power";
             return Math.Min(offeredMJ, consumed * HeatPerLitre);
         }
 
@@ -131,10 +192,10 @@ namespace ArcaneThrusters
 
         private void Info(IMyTerminalBlock block, StringBuilder text)
         {
-            text.AppendLine("Duplex end: Brayton circuit. Conveyor end: hydrogen feed and plasma storage.");
-            text.AppendLine("Takes circuit backlog first, then live circuit heat that the turbine would turn into electricity.");
+            text.AppendLine("Duplex end: Brayton circuit. Conveyor end: this ship's hydrogen and any connected plasma tank.");
+            text.AppendLine("Charges automatically while its circuit has heat. No Stockpile needed; docked craft fill first.");
             if (reading != null)
-                text.AppendFormat("Plasma production: {0:N1} L/s\nIonizer demand: {1:N2} MW", reading.LitresPerSecond, reading.Demand);
+                text.AppendFormat("{0}\nPlasma production: {1:N1} L/s\nIonizer demand: {2:N2} MW", reading.State, reading.LitresPerSecond, reading.Demand);
         }
 
         public override void Close()

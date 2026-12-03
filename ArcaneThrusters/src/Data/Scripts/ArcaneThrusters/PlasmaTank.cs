@@ -15,7 +15,8 @@ using VRage.ObjectBuilders;
 namespace ArcaneThrusters
 {
     [MyEntityComponentDescriptor(typeof(MyObjectBuilder_OxygenTank), false,
-        "ArcaneThrusters_PlasmaTankLG", "ArcaneThrusters_PlasmaTankSG")]
+        "ArcaneThrusters_PlasmaTankLG", "ArcaneThrusters_PlasmaTankSG", "ArcaneThrusters_PlasmaReservoirLG",
+        "ArcaneThrusters_PlasmaTankSmallSG")]
     public sealed class PlasmaTank : MyGameLogicComponent
     {
         private const int HoldFrames = 600;

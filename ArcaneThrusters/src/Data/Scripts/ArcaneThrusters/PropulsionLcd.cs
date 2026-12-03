@@ -25,12 +25,11 @@ namespace ArcaneThrusters
             var terminal = MyAPIGateway.TerminalActionsHelper.GetTerminalSystemForGrid(panel.CubeGrid);
             if (terminal != null) terminal.GetBlocksOfType(engines, t => t.CubeGrid == panel.CubeGrid);
             double force = 0, flow = 0, seconds = double.MaxValue;
-            bool sustained = false, connected = false;
+            bool sustained = false;
             foreach (var engine in engines)
             {
                 var drive = engine.GameLogic.GetAs<PlasmaDrive>();
                 if (drive == null || drive.Reading == null) continue;
-                connected = true;
                 var r = drive.Reading;
                 force += r.ForceN;
                 flow += r.LitresPerSecond;
@@ -38,7 +37,8 @@ namespace ArcaneThrusters
                 sustained |= r.BurnSeconds == -2;
             }
             string endurance = seconds < double.MaxValue ? Math.Ceiling(seconds) + " s" : sustained ? "sustained" : "—";
-            string label = !connected ? "Waiting for drive telemetry" : force == 0 ? "Hydrogen" : "Plasma boost";
+            // Engines report only while boosting, so no reading means hydrogen flight.
+            string label = force == 0 ? "Hydrogen" : "Plasma boost";
             string text = string.Format("{0}\nBoost   {1:N0} kN\nDraw   {2:N0} L/s\nBurn remaining   {3}", label, force / 1000, flow, endurance);
             var size = Surface.SurfaceSize;
             var sprite = MySprite.CreateText(text, "Debug", Surface.ScriptForegroundColor,

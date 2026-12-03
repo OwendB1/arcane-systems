@@ -10,7 +10,7 @@
       <Name>ArcaneSystems</Name>
       <StrictSearch>true</StrictSearch>
       <ItemIds>
-        <string>Thrust/ArcaneThrusters_DualModeThrusterLG</string>
+        <string>Thrust/ArcaneThrusters_DualModeThrusterSG</string>
         <string>OxygenTank/ArcaneThrusters_PlasmaTankLG</string>
         <string>OxygenTank/ArcaneThrusters_RecoveryChargerLG</string>
       </ItemIds>

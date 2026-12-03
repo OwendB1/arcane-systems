@@ -21,12 +21,6 @@ namespace ArcaneThrusters
         [ProtoMember(8)] public double LitresPerSecond;
         [ProtoMember(9)] public double BurnSeconds;
         [ProtoMember(10)] public double ForceN;
-        [ProtoMember(11)] public bool GimbalPose;
-        [ProtoMember(12)] public float Pitch;
-        [ProtoMember(13)] public float Yaw;
-        [ProtoMember(14)] public float CommandPitch;
-        [ProtoMember(15)] public float CommandYaw;
-        [ProtoMember(16)] public Vector3D WorldForce;
     }
 
     [MySessionComponentDescriptor(MyUpdateOrder.NoUpdate)]
@@ -38,7 +32,6 @@ namespace ArcaneThrusters
 
         public override void BeforeStart()
         {
-            NozzleGimbal.RegisterProperties();
             if (!MyAPIGateway.Multiplayer.IsServer)
                 MyAPIGateway.Multiplayer.RegisterSecureMessageHandler(Channel, Receive);
         }
@@ -70,12 +63,6 @@ namespace ArcaneThrusters
             FieldReading snapshot = MyAPIGateway.Utilities.SerializeFromBinary<FieldReading>(data);
             IMyEntity entity;
             if (snapshot == null || !MyAPIGateway.Entities.TryGetEntityById(snapshot.EntityId, out entity)) return;
-            if (snapshot.GimbalPose)
-            {
-                var gimbal = entity.GameLogic == null ? null : entity.GameLogic.GetAs<NozzleGimbal>();
-                if (gimbal != null) gimbal.Receive(snapshot);
-                return;
-            }
             PlasmaTank tank = entity.GameLogic == null ? null : entity.GameLogic.GetAs<PlasmaTank>();
             if (tank != null) tank.ShowReading(snapshot);
             var charger = entity.GameLogic == null ? null : entity.GameLogic.GetAs<RecoveryCharger>();
@@ -86,7 +73,6 @@ namespace ArcaneThrusters
 
         protected override void UnloadData()
         {
-            NozzleGimbal.UnregisterProperties();
             if (MyAPIGateway.Multiplayer != null && !MyAPIGateway.Multiplayer.IsServer)
                 MyAPIGateway.Multiplayer.UnregisterSecureMessageHandler(Channel, Receive);
             Players.Clear();

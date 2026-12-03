@@ -18,6 +18,19 @@ DARK = "PaintedMetal_VeryDark"
 STEEL = "Metal_Dull"
 
 
+def link_highlight(detector, mesh):
+    """Point a conveyor detector's highlight at its own port mesh.
+
+    MwmBuilder only exports mesh sections for names containing "_section", and SE
+    falls back to a box drawn from the dummy when the highlight does not resolve.
+    """
+    if "_section" not in mesh.name:
+        mesh.name += "_section"
+    detector["highlight"] = mesh.name
+    detector.seut.highlight_objects.clear()
+    detector.seut.highlight_objects.add().obj = mesh
+
+
 def jacket(p, label, left, right, radius, angle, span, mat):
     """A solid curved shield with clipped corners over the cylindrical vessel."""
     verts = []
@@ -64,14 +77,14 @@ def end_plate(p, sign, half, width, socket, depth):
     p.mesh("Conveyor bulkhead", verts, faces, PAINT)
 
 
-def tank(grid, cells, native, port, charger=False):
+def tank(grid, cells, native, port, charger=False, name=None):
     small = grid == "small"
     tag = "SG" if small else "LG"
     cell = .5 if small else 2.5
     length, width, height = (n*cell for n in cells)
     half = length/2
     radius = width*.39
-    name = "ArcaneThrusters_RecoveryChargerLG" if charger else "ArcaneThrusters_PlasmaTank" + tag
+    name = name or ("ArcaneThrusters_RecoveryChargerLG" if charger else "ArcaneThrusters_PlasmaTank" + tag)
     scene = bpy.data.scenes.new(name)
     bpy.context.window.scene = scene
     scene.unit_settings.system = 'METRIC'
@@ -101,7 +114,7 @@ def tank(grid, cells, native, port, charger=False):
         pose = Matrix.Rotation(sign*math.pi/2, 4, 'Y')
         pose.translation = (sign*(half-cell/2), 0, 0)
         face = port.copy()
-        face.name = tag + " / Conveyor face " + str(sign)
+        face.name = name + " / Conveyor face " + str(sign)
         p.col.objects.link(face)
         face.matrix_world = pose
         # Cap the native open-backed part below its deepest surface.
@@ -114,6 +127,7 @@ def tank(grid, cells, native, port, charger=False):
         dummy.matrix_world = pose @ Matrix.Rotation(math.pi/2, 4, 'Z')
         dummy.location.x = sign*half
         dummy.empty_display_size = socket*.44
+        link_highlight(dummy, face)
         for y in (-1, 1):
             for z in (-1, 1):
                 p.cylinder("End plate stud", (sign*(half-.021), y*width*.35, z*width*.35),
@@ -184,6 +198,144 @@ def tank(grid, cells, native, port, charger=False):
     return scene
 
 
+RESERVOIR = "ArcaneThrusters_PlasmaReservoirLG"
+SMALL = "ArcaneThrusters_PlasmaTankSmallSG"
+
+
+def reservoir(native, port):
+    """3 x 3 x 3 large-grid reservoir: an upright field-wound vessel in a frame with six ports,
+    laid out like the vanilla hydrogen tank and dressed like the Arcane carrier tank."""
+    drive = runpy.run_path(str(MOD / "assets/build_shuttle_nozzle.py"))
+    scene = bpy.data.scenes.new(RESERVOIR)
+    bpy.context.window.scene = scene
+    scene.unit_settings.system = 'METRIC'
+    scene.seut.sceneType = 'mainScene'
+    scene.seut.subtypeId = RESERVOIR
+    scene.seut.mod_path = str(MOD / "src")
+    scene.seut.export_sbc_type = 'none'
+    scene.seut.export_exportPath = str(MOD / "src/Models/Cubes/large")
+    scene.seut.bBox_X = scene.seut.bBox_Y = scene.seut.bBox_Z = 3
+    bpy.ops.scene.recreate_collections()
+    scene.seut.gridScale = 'large'
+    p = Parts()
+    p.name, p.col, p.native = "LG3", collections.get_collections(scene)['main'][0], native
+    p.support, p.ports = [], []
+    half, radius, face = 3.75, 2.45, 3.70
+
+    # The vessel is authored along X like the carrier tank, then stood upright.
+    vessel = set(p.col.objects)
+    neck, crown, straight = 3.38, .95, 1.85
+    start = math.asin(crown / radius)
+    dome = [(-straight - 1.15 * math.cos(a), radius * math.sin(a))
+            for a in (start + (math.pi / 2 - start) * i / 10 for i in range(11))]
+    profile = [(-neck, .02), (-neck, crown)] + dome + [(-x, r) for x, r in reversed(dome)] + [(neck, crown), (neck, .02)]
+    drive["shell"](p, "Pressure vessel", profile, DARK, 64)
+    band, stops = .42, (-1.7, 0, 1.7)
+    for i, x in enumerate(stops):
+        p.cylinder("Field winding", (x - band / 2, 0, 0), (x + band / 2, 0, 0), radius * 1.115, "PaintedMetal_Darker", 64)
+        for sign in (-1, 1):
+            c = x + sign * band * .39
+            p.cylinder("Retaining hoop", (c - .05, 0, 0), (c + .05, 0, 0), radius * 1.14, STEEL, 64)
+        p.cylinder("Field monitor band", (x - .03, 0, 0), (x + .03, 0, 0), radius * 1.118, "EnergyStatus", 64)
+        if i + 1 < len(stops):
+            for angle in (45, 135, 225, 315):
+                jacket(p, "Segmented armor", x + band * .52, stops[i + 1] - band * .52, radius * 1.054, angle, 74, PAINT)
+    for angle in (0, 90, 180, 270):
+        y, z = radius * 1.035 * math.cos(math.radians(angle)), radius * 1.035 * math.sin(math.radians(angle))
+        p.cylinder("Field supply bus", (stops[0], y, z), (stops[-1], y, z), .07, STEEL, 16)
+    upright = Matrix.Rotation(-math.pi / 2, 4, 'Y')
+    for obj in set(p.col.objects) - vessel:
+        obj.matrix_world = upright @ obj.matrix_world
+
+    def ported_plate(label, outline, centre, normal, along, up):
+        # Extrude inwards from the outer face; flip the in-plane axis to keep the normal inward.
+        if along.cross(up).dot(normal) > 0:
+            up = -up
+        drive["pierced_plate"](p, label, outline, [square_hole(.68)], centre, along, up, .30, PAINT)
+
+    def square_hole(r):
+        return [(-r, -r), (r, -r), (r, r), (-r, r)]
+
+    def conveyor(normal, label):
+        normal = Vector(normal)
+        p.box("Port backing", normal * 3.40, [1.55 - 1.43 * abs(v) for v in normal], DARK, 0)
+        port_face = port.copy()
+        p.col.objects.link(port_face)
+        port_face.name = "LG3 / Conveyor face " + label
+        turn = Vector((0, 0, 1)).rotation_difference(normal).to_matrix().to_4x4()
+        port_face.matrix_world = Matrix.Translation(normal * 2.5) @ turn
+        dummy = bpy.data.objects.new("detector_conveyor_" + label, None)
+        p.col.objects.link(dummy)
+        dummy.location = normal * half
+        dummy.empty_display_size = .3
+        link_highlight(dummy, port_face)
+
+    def bolts(centre, a, b):
+        for u, v in ((-.93, -.45), (.93, -.45), (.93, .45), (-.93, .45)):
+            seat = centre + a * u + b * v
+            normal = centre.normalized()
+            p.cylinder("Port bolt", seat - normal * .01, seat + normal * (half - face - .005), .055, STEEL, 6)
+
+    up_axis = Vector((0, 0, 1))
+    # Four side posts on the centre column of each face, as on the vanilla tank.
+    for label, radial in (("right", (1, 0, 0)), ("left", (-1, 0, 0)), ("front", (0, -1, 0)), ("back", (0, 1, 0))):
+        radial = Vector(radial)
+        tangent = up_axis.cross(radial)
+        w, c = .85, .18
+        outline = [(-half, -w + c), (-half + c, -w), (half - c, -w), (half, -w + c),
+                   (half, w - c), (half - c, w), (-half + c, w), (-half, w - c)]
+        ported_plate("Post collar", outline, radial * face, radial, up_axis, tangent)
+        size = radial * .30 + tangent * 1.7 + up_axis * 7.5
+        p.box("Frame post", radial * 3.25, [abs(v) for v in size], PAINT, .04)
+        for z in (-1.7, 1.7):
+            size = radial * .44 + tangent * .5 + up_axis * .34
+            p.box("Vessel strut", radial * 2.90 + up_axis * z, [abs(v) for v in size], "PaintedMetal_Darker", .04)
+        conveyor(radial, label)
+        bolts(radial * face, up_axis, tangent)
+    # Cross-shaped end frames carry the top and bottom ports and the vessel necks.
+    for label, sign in (("top", 1), ("bottom", -1)):
+        normal = Vector((0, 0, sign))
+        w, r = .85, 3.10
+        outline = [(r, -w), (r, w), (w, w), (w, r), (-w, r), (-w, w), (-r, w), (-r, -w), (-w, -w), (-w, -r), (w, -r), (w, -w)]
+        ported_plate("Frame cross", outline, normal * face, normal, Vector((1, 0, 0)), Vector((0, 1, 0)))
+        p.cylinder("Neck flange", (0, 0, sign * 3.05), (0, 0, sign * 3.40), 1.18, STEEL, 48)
+        conveyor(normal, label)
+        bolts(normal * face, Vector((1, 0, 0)), Vector((0, 1, 0)))
+        # Edge rails square off the top and bottom like the vanilla tank's frame.
+        for axis, other, length in ((Vector((1, 0, 0)), Vector((0, 1, 0)), 7.45), (Vector((0, 1, 0)), Vector((1, 0, 0)), 6.55)):
+            for side in (-1, 1):
+                # The shorter rails butt between the longer ones, so no faces overlap.
+                size = axis * length + other * .45 + normal * .45
+                p.box("Edge rail", other * (side * 3.5) + normal * 3.5, [abs(v) for v in size], PAINT, .05)
+
+    for x in (-3.5, 3.5):
+        for y in (-3.5, 3.5):
+            p.box("Corner column", (x, y, 0), (.45, .45, 6.55), PAINT, .05)
+    # Field service panel on one diagonal, between the posts.
+    d = Vector((-1, -1, 0)).normalized()
+    u = Vector((1, -1, 0)).normalized()
+    turn = Matrix.Rotation(-math.pi / 4, 4, 'Z')
+    centre = d * 2.72 + up_axis * .85
+    box = p.box("Service box", (0, 0, 0), (1.25, .30, .82), DARK)
+    box.matrix_world = Matrix.Translation(centre) @ turn
+    front = centre + d * .15
+    cover = p.box("Service cover", (0, 0, 0), (1.22, .05, .80), PAINT)
+    cover.matrix_world = Matrix.Translation(front) @ turn
+    p.label(cover, "PLASMA", front + d * .026 + up_axis * .14, u, up_axis, size=.19)
+    for i in range(4):
+        lens = p.box("Status lens", (0, 0, 0), (.13, .015, .05), "EnergyStatus", .004)
+        lens.matrix_world = Matrix.Translation(front + d * .03 + u * ((i - 1.5) * .165) - up_axis * .14) @ turn
+    bpy.context.view_layer.update()
+    for obj in p.col.objects:
+        if obj.type != 'MESH':
+            continue
+        assert obj.data.uv_layers, obj.name
+        for vertex in obj.data.vertices:
+            pt = obj.matrix_world @ vertex.co
+            assert all(abs(v) <= half + .0001 for v in pt), obj.name
+    return scene
+
+
 def build(charger=False):
     if bpy.data.filepath or list(bpy.data.scenes.keys()) != ["Scene"]:
         raise RuntimeError("Start the tank builder in a fresh Blender file")
@@ -202,6 +354,8 @@ def build(charger=False):
     carrier = tank("large", (3,1,1), native, large, charger)
     if not charger:
         tank("small", (5,3,3), native, small)
+        tank("small", (3,1,1), native, small, name=SMALL)
+        reservoir(native, large)
     bpy.context.window.scene = carrier
     bpy.data.scenes.remove(stock)
     for area in bpy.context.screen.areas:

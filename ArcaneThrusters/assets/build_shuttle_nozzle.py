@@ -19,6 +19,19 @@ PAINT = "PaintedMetal_Colorable"
 TO_BLOCK = Matrix.Rotation(-math.pi / 2, 4, "Z")
 
 
+def link_highlight(detector, mesh):
+    """Point a conveyor detector's highlight at its own port mesh.
+
+    MwmBuilder only exports mesh sections for names containing "_section", and SE
+    falls back to a box drawn from the dummy when the highlight does not resolve.
+    """
+    if "_section" not in mesh.name:
+        mesh.name += "_section"
+    detector["highlight"] = mesh.name
+    detector.seut.highlight_objects.clear()
+    detector.seut.highlight_objects.add().obj = mesh
+
+
 def shell(p, name, profile, mat, sides=64):
     """Revolve a closed cross section; smooth the circumference, preserve profile edges."""
     verts = [
@@ -691,6 +704,7 @@ def build():
     dummy.matrix_world = pose @ Matrix.Rotation(math.pi / 2, 4, "Z")
     dummy.location.x = -1.25
     dummy.empty_display_size = 0.085
+    link_highlight(dummy, socket)
     bpy.context.view_layer.update()
     for obj in list(p.col.objects):
         obj.matrix_world = TO_BLOCK @ obj.matrix_world

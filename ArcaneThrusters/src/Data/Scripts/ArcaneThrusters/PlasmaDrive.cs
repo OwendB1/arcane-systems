@@ -2,6 +2,7 @@ using System;
 using System.Text;
 using Sandbox.Common.ObjectBuilders;
 using Sandbox.ModAPI;
+using VRage.Game;
 using VRage.Game.Components;
 using VRage.ModAPI;
 using VRage.ObjectBuilders;
@@ -9,11 +10,10 @@ using VRageMath;
 
 namespace ArcaneThrusters
 {
-    [MyEntityComponentDescriptor(typeof(MyObjectBuilder_Thrust), false,
-        "ArcaneThrusters_DualModeThrusterSG", "ArcaneThrusters_DualModeThrusterSG_Hull",
-        "ArcaneThrusters_DualModeThrusterLG", "ArcaneThrusters_DualModeThrusterLG_Hull",
-        "ArcaneThrusters_VacuumLG", "ArcaneThrusters_VacuumLG_Hull",
-        "ArcaneThrusters_AtmosphericLG", "ArcaneThrusters_AtmosphericLG_Hull")]
+    // Attaches to every thruster and stays idle unless it burns hydrogen, so vanilla
+    // hydrogen thrusters, their Industrial and Reskin variants and other mods' hydrogen
+    // engines all boost on plasma.
+    [MyEntityComponentDescriptor(typeof(MyObjectBuilder_Thrust), false)]
     public sealed class PlasmaDrive : MyGameLogicComponent
     {
         // Each litre returns its charging heat at the shared rate (2,000 N.s).
@@ -25,7 +25,7 @@ namespace ArcaneThrusters
         private int sample;
         private double consumed, lastStored;
         private long lastNetwork;
-        private bool sampled;
+        private bool sampled, arcane, boosting, subscribed, shownBoost;
         internal FieldReading Reading;
 
         public override void Init(MyObjectBuilder_EntityBase builder) { NeedsUpdate = MyEntityUpdateEnum.BEFORE_NEXT_FRAME; }
@@ -33,11 +33,13 @@ namespace ArcaneThrusters
         public override void UpdateOnceBeforeFrame()
         {
             engine = (IMyThrust)Entity;
-            if (engine.CubeGrid.Physics == null) return;
+            if (engine.CubeGrid.Physics == null || !EngineFeed.BurnsHydrogen(engine)) return;
             if (MyAPIGateway.Session == null) { NeedsUpdate |= MyEntityUpdateEnum.BEFORE_NEXT_FRAME; return; }
+            arcane = engine.BlockDefinition.SubtypeName.StartsWith("ArcaneThrusters_");
             engine.AppendingCustomInfo += Info;
+            subscribed = true;
+            if (arcane) engine.SetEmissiveParts("ArcanePlasmaBell", new Color(42, 152, 255), .12f);
             if (!MyAPIGateway.Multiplayer.IsServer) return;
-            feed = new EngineFeed(engine, RecoveryCharger.Plasma);
             NeedsUpdate |= MyEntityUpdateEnum.EACH_FRAME;
         }
 
@@ -49,30 +51,39 @@ namespace ArcaneThrusters
             // dampener corrections retain vanilla precision near zero speed.
             double measured = engine.IsWorking && physics != null && BoostInput.Active(engine.CubeGrid) ? engine.CurrentThrust : 0;
             double demand = Math.Max(0, measured - .9 * engine.MaxEffectiveThrust) * 5 / (60 * ImpulsePerLitre);
-            bool publish = ++sample >= 60;
+            // Engines that are not boosting publish nothing, so idle fleets cost no traffic.
+            bool publish = (boosting || demand > 0) && ++sample >= 60;
             if (demand <= 0 && !publish) return;
+            if (feed == null) feed = new EngineFeed(engine, RecoveryCharger.Plasma);
             double stored;
             long network;
             double used = feed.Draw(demand, out stored, out network);
             if (used > 0)
             {
-                NozzleGimbal.ApplyAdditional(engine, used * ImpulsePerLitre * 60);
-                RecordBoost(used * ImpulsePerLitre * 60);
+                double force = used * ImpulsePerLitre * 60;
+                physics.AddForce(MyPhysicsForceType.APPLY_WORLD_FORCE, (Vector3)(engine.WorldMatrix.Backward * force), null, null);
+                RecordBoost(force);
+                boosting = true;
             }
             consumed += used;
             if (!publish) return;
+            bool active = consumed > .00001;
+            sample = 0;
+            boosting = active;
+            // Only boosts are reported, plus the one hydrogen reading that ends them.
+            if (!active && !shownBoost) { consumed = 0; return; }
+            shownBoost = active;
             // Net withdrawal includes live charging and the other engines sharing these tanks.
             double withdrawal = lastStored - stored;
             double seconds = consumed <= .00001 || !sampled || network != lastNetwork ? -1
                 : withdrawal > .00001 ? stored / withdrawal : -2;
-            var snapshot = new FieldReading { EntityId = engine.EntityId, State = consumed > .00001 ? "Plasma boost" : "Hydrogen",
+            var snapshot = new FieldReading { EntityId = engine.EntityId, State = active ? "Plasma boost" : "Hydrogen",
                 BurnSeconds = seconds, LitresPerSecond = consumed, ForceN = consumed * ImpulsePerLitre };
             ShowReading(snapshot);
             FieldTelemetry.Send(engine, snapshot);
             lastNetwork = network;
             lastStored = stored;
-            sampled = true;
-            sample = 0;
+            sampled = active;
             consumed = 0;
         }
 
@@ -91,19 +102,18 @@ namespace ArcaneThrusters
             Reading = snapshot;
             if (engine == null) return;
             if (!MyAPIGateway.Multiplayer.IsServer) RecordBoost(snapshot.ForceN);
-            engine.SetEmissiveParts("ArcanePlasmaBell", new Color(42, 152, 255), snapshot.ForceN > 0 ? 1f : .12f);
-            engine.SetEmissivePartsForSubparts("ArcanePlasmaBell", new Color(42, 152, 255), snapshot.ForceN > 0 ? 1f : .12f);
+            if (arcane) engine.SetEmissiveParts("ArcanePlasmaBell", new Color(42, 152, 255), snapshot.ForceN > 0 ? 1f : .12f);
             engine.RefreshCustomInfo();
             engine.SetDetailedInfoDirty();
         }
 
         private void Info(IMyTerminalBlock block, StringBuilder text)
         {
-            text.AppendLine("Hold boost while piloting to burn plasma (Sprint/Shift by default; " + BoostBinding.Command + " bind to change).");
+            text.AppendLine("Arcane plasma boost: hold boost while piloting (Sprint/Shift by default; " + BoostBinding.Command + " bind to change).");
             if (Reading != null) text.AppendFormat("{0}\nAdditional thrust: {1:N0} N\nPlasma: {2:N1} L/s\nBurn remaining: {3}",
                 Reading.State, Reading.ForceN, Reading.LitresPerSecond, Endurance(Reading));
         }
 
-        public override void Close() { if (engine != null) engine.AppendingCustomInfo -= Info; }
+        public override void Close() { if (subscribed) engine.AppendingCustomInfo -= Info; }
     }
 }

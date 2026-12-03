@@ -51,7 +51,7 @@
           <MinAllowed>0</MinAllowed>
         </DynamicMode>
       </VoxelPlacement>
-      <BlockPairName>ArcaneThrusters_DualModeThrusterLG</BlockPairName>
+      <BlockPairName>ArcaneThrusters_DualModeThrusterSG</BlockPairName>
       <MirroringY>Z</MirroringY>
       <MirroringZ>Y</MirroringZ>
       <EdgeType>Light</EdgeType>
@@ -153,7 +153,7 @@
           <MinAllowed>0</MinAllowed>
         </DynamicMode>
       </VoxelPlacement>
-      <BlockPairName>ArcaneThrusters_DualModeThrusterLG_Hull</BlockPairName>
+      <BlockPairName>ArcaneThrusters_DualModeThrusterSG_Hull</BlockPairName>
       <MirroringY>Z</MirroringY>
       <MirroringZ>Y</MirroringZ>
       <EdgeType>Light</EdgeType>

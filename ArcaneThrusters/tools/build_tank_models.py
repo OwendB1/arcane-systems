@@ -18,10 +18,20 @@ sys.path.insert(0, str(POWER / "tools"))
 from package_release import resolve
 
 
-def check_ports(dummies, grid, charger=False):
+def check_reservoir_ports(dummies, grid):
+    # One large port at the centre of each face, like the vanilla hydrogen tank.
+    found = sorted(tuple(round(float(v), 3) for v in matrix.split(",")[12:15])
+                   for key, matrix, _ in (row.split("\t") for row in dummies.splitlines())
+                   if key.startswith("detector_conveyor"))
+    expected = sorted(tuple(3.75 * sign if i == axis else 0.0 for i in range(3))
+                      for axis in range(3) for sign in (-1, 1))
+    assert found == expected, found
+
+
+def check_ports(dummies, grid, charger=False, half_length=None):
     # Native MWM basis after SEUT's axis conversion and the authored 90° roll.
     prefix = "detector_conveyor_small_" if grid == "small" else "detector_conveyor_"
-    half_length = 1.25 if grid == "small" else 3.75
+    half_length = half_length or (1.25 if grid == "small" else 3.75)
     remaining = {prefix + "left": 1, prefix + "right": -1}
     if charger:
         del remaining[prefix + "left"]
@@ -73,11 +83,16 @@ def compile_models(staging, grid, builder, probe, name, check_dummies=None):
                                               "WINEDEBUG":"-all"}, check=True)
 
     def inspect(*args):
-        return subprocess.check_output(["mono", str(probe), *map(str,args)], text=True,
-                                       env={**os.environ, "MONO_PATH":str(GAME/"Bin64")})
+        result = subprocess.run(["mono", str(probe), *map(str,args)], text=True, capture_output=True,
+                                env={**os.environ, "MONO_PATH":str(GAME/"Bin64")})
+        if result.returncode:
+            raise RuntimeError(f"Model probe {args[0]} failed:\n{result.stdout}{result.stderr}")
+        return result.stdout
     main = models[0]
     if check_dummies is not None:
         check_dummies(inspect("--dummies", main), grid)
+        # Every conveyor detector must highlight its own exported port section.
+        inspect("--highlights", main)
     fixed = main.with_suffix(".linked.mwm")
     lods = [p.relative_to(staging).as_posix() for p in models[-2:]]
     inspect("--lod-paths", main, fixed, *lods)
@@ -109,18 +124,26 @@ def prepare_tools(work):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--charger", action="store_true", help="Build the recovery charger")
-    charger = parser.parse_args().charger
+    parser.add_argument("--only", help="Build only this tank subtype")
+    args = parser.parse_args()
+    charger = args.charger
     with TemporaryDirectory(prefix="arcane-tank-build-") as tmp:
         work = Path(tmp)
         builder, probe = prepare_tools(work)
         models = []
-        for grid, tag in ((("large", "LG"),) if charger else (("large","LG"),("small","SG"))):
-            subtype = "ArcaneThrusters_RecoveryChargerLG" if charger else "ArcaneThrusters_PlasmaTank"+tag
+        jobs = (("large", "ArcaneThrusters_RecoveryChargerLG"),) if charger else (
+            ("large", "ArcaneThrusters_PlasmaTankLG"), ("small", "ArcaneThrusters_PlasmaTankSG"),
+            ("large", "ArcaneThrusters_PlasmaReservoirLG"), ("small", "ArcaneThrusters_PlasmaTankSmallSG"))
+        for grid, subtype in jobs:
+            if args.only and subtype != args.only:
+                continue
             blend = "arcane-recovery-charger.blend" if charger else "arcane-plasma-tanks.blend"
             subprocess.run(["blender","-b",str(MOD/"assets"/blend),"--python-exit-code","1",
                             "-P",str(MOD/"assets/export_plasma_tanks.py"),"--",str(work),
                             subtype],check=True)
-            models.extend(compile_models(work, grid, builder, probe, subtype, partial(check_ports, charger=charger)))
+            check = check_reservoir_ports if subtype.endswith("ReservoirLG") else partial(
+                check_ports, charger=charger, half_length=.75 if subtype.endswith("SmallSG") else None)
+            models.extend(compile_models(work, grid, builder, probe, subtype, check))
         for path in models + list((work/"Textures/Models/ArcaneThrusters").glob("*.dds")):
             target = MOD/"src"/path.relative_to(work)
             target.parent.mkdir(parents=True, exist_ok=True)

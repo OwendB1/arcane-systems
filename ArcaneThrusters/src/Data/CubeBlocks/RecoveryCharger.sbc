@@ -8,7 +8,7 @@
       </Id>
       <DisplayName>Arcane Plasma Recovery Charger</DisplayName>
       <Icon>Textures/GUI/Icons/ArcaneThrusters/ArcaneThrusters_RecoveryChargerLG.dds</Icon>
-      <Description>Connect the duplex flange to a sealed Brayton circuit and the conveyor to hydrogen and a powered plasma tank. Converts up to 1,000 L/s using 1 GW of circuit heat and 20 MW of power. Stored hydrogen is the feed buffer. Stockpile draws hydrogen into the charger.</Description>
+      <Description>Connect the duplex flange to a sealed Brayton circuit and the conveyor to hydrogen and a powered plasma tank. Converts up to 1,000 L/s using 1 GW of circuit heat and 20 MW of power. Charges automatically whenever the circuit has heat, drawing hydrogen from this ship's tanks. No Stockpile needed; docked craft fill first.</Description>
       <CubeSize>Large</CubeSize>
       <BlockTopology>TriangleMesh</BlockTopology>
       <Size x="3" y="1" z="1" />

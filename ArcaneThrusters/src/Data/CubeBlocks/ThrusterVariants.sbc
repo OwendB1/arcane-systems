@@ -3,18 +3,24 @@
   <BlockVariantGroups>
     <BlockVariantGroup>
       <Id Type="MyObjectBuilder_BlockVariantGroup" Subtype="ArcaneThrusters_Engines" />
-      <DisplayName>Arcane Thrusters</DisplayName>
-      <Description>Scroll through exposed and hull-mounted engines for the selected grid size.</Description>
-      <Icon>Textures/GUI/Icons/ArcaneThrusters/ArcaneThrusters_DualModeThrusterLG.dds</Icon>
+      <DisplayName>Arcane Shuttle Main</DisplayName>
+      <Description>Scroll between the exposed and hull-mounted small-grid engine.</Description>
+      <Icon>Textures/GUI/Icons/ArcaneThrusters/ArcaneThrusters_DualModeThrusterSG.dds</Icon>
       <Blocks>
-        <Block Type="MyObjectBuilder_Thrust" Subtype="ArcaneThrusters_DualModeThrusterLG" />
         <Block Type="MyObjectBuilder_Thrust" Subtype="ArcaneThrusters_DualModeThrusterSG" />
-        <Block Type="MyObjectBuilder_Thrust" Subtype="ArcaneThrusters_DualModeThrusterLG_Hull" />
         <Block Type="MyObjectBuilder_Thrust" Subtype="ArcaneThrusters_DualModeThrusterSG_Hull" />
-        <Block Type="MyObjectBuilder_Thrust" Subtype="ArcaneThrusters_AtmosphericLG" />
-        <Block Type="MyObjectBuilder_Thrust" Subtype="ArcaneThrusters_AtmosphericLG_Hull" />
-        <Block Type="MyObjectBuilder_Thrust" Subtype="ArcaneThrusters_VacuumLG" />
-        <Block Type="MyObjectBuilder_Thrust" Subtype="ArcaneThrusters_VacuumLG_Hull" />
+      </Blocks>
+    </BlockVariantGroup>
+    <BlockVariantGroup>
+      <Id Type="MyObjectBuilder_BlockVariantGroup" Subtype="ArcaneThrusters_PlasmaStorage" />
+      <DisplayName>Arcane Plasma Storage</DisplayName>
+      <Description>Scroll between the carrier tank, the 3 x 3 x 3 reservoir, the shuttle tank and the small tank.</Description>
+      <Icon>Textures/GUI/Icons/ArcaneThrusters/ArcaneThrusters_PlasmaTankLG.dds</Icon>
+      <Blocks>
+        <Block Type="MyObjectBuilder_OxygenTank" Subtype="ArcaneThrusters_PlasmaTankLG" />
+        <Block Type="MyObjectBuilder_OxygenTank" Subtype="ArcaneThrusters_PlasmaReservoirLG" />
+        <Block Type="MyObjectBuilder_OxygenTank" Subtype="ArcaneThrusters_PlasmaTankSG" />
+        <Block Type="MyObjectBuilder_OxygenTank" Subtype="ArcaneThrusters_PlasmaTankSmallSG" />
       </Blocks>
     </BlockVariantGroup>
   </BlockVariantGroups>
