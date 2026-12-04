@@ -24,6 +24,45 @@ namespace ArcanePower
     {
         private const ushort Channel = 49371;
         private static readonly Dictionary<long, Reactor> Reactors = new Dictionary<long, Reactor>();
+        private static readonly Dictionary<long, List<Reactor>> reactorsByGrid = new Dictionary<long, List<Reactor>>();
+        internal static List<Reactor> OnGrid(long gridId)
+        {
+            List<Reactor> local;
+            return reactorsByGrid.TryGetValue(gridId, out local) ? local : null;
+        }
+
+        internal static void Move(Reactor reactor, VRage.Game.ModAPI.IMyCubeGrid from, VRage.Game.ModAPI.IMyCubeGrid to)
+        {
+            reactor.InvalidateVentRoute();
+            if (from != null)
+            {
+                var old = OnGrid(from.EntityId);
+                if (old != null && old.Remove(reactor) && old.Count == 0)
+                {
+                    from.OnBlockAdded -= VentBlockChanged;
+                    from.OnBlockRemoved -= VentBlockChanged;
+                    reactorsByGrid.Remove(from.EntityId);
+                }
+            }
+            if (to == null) return;
+            var local = OnGrid(to.EntityId);
+            if (local == null)
+            {
+                reactorsByGrid[to.EntityId] = local = new List<Reactor>();
+                to.OnBlockAdded += VentBlockChanged;
+                to.OnBlockRemoved += VentBlockChanged;
+            }
+            local.Add(reactor);
+        }
+
+        private static void VentBlockChanged(VRage.Game.ModAPI.IMySlimBlock slim)
+        {
+            string subtype = slim.BlockDefinition.Id.SubtypeName;
+            if (subtype != "ArcanePower_VentDuct" && subtype != "ArcanePower_VentOutlet") return;
+            var reactors = OnGrid(slim.CubeGrid.EntityId);
+            if (reactors != null) foreach (var reactor in reactors) reactor.InvalidateVentRoute();
+        }
+
         private static bool ready;
         private readonly List<IMyTerminalAction> actions = new List<IMyTerminalAction>();
         private IMyTerminalControlButton control;
@@ -108,9 +147,17 @@ namespace ArcanePower
         internal static void Add(Reactor reactor)
         {
             Reactors[reactor.Id] = reactor;
+            Move(reactor, null, reactor.Block.CubeGrid);
+            reactor.Block.CubeGridChanged += reactor.GridChanged;
             if (ready && !MyAPIGateway.Multiplayer.IsServer) SendCommand(reactor.Id, VentCommand.Sync);
         }
-        internal static void Remove(Reactor reactor) { Reactors.Remove(reactor.Id); }
+        internal static void Remove(Reactor reactor)
+        {
+            reactor.ReleaseConveyors();
+            reactor.Block.CubeGridChanged -= reactor.GridChanged;
+            Move(reactor, reactor.Block.CubeGrid, null);
+            Reactors.Remove(reactor.Id);
+        }
 
         internal static void SendCommand(long entityId, VentCommand command, bool nativeAction = false)
         {
@@ -158,7 +205,7 @@ namespace ArcanePower
                         if (packet.Command == VentCommand.Sync)
                         {
                             if (!PowerNetwork.CanRequest(Channel, sender, r.Id) || !PowerNetwork.Observe(sender, r.Entity)) return;
-                            PowerNetwork.Send(Channel, new VentPacket { EntityId = r.Id, State = r.Snapshot() }, sender);
+                            PowerNetwork.Send(Channel, Snapshot(r), sender);
                             return;
                         }
                         long identity = MyAPIGateway.Players.TryGetIdentityId(sender);
@@ -174,14 +221,15 @@ namespace ArcanePower
             catch (Exception error) { MyLog.Default.WriteLine("ArcanePower: ignored invalid vent packet: " + error.Message); }
         }
 
-        internal static void Broadcast(MotionState state)
+        private static VentPacket Snapshot(Reactor reactor)
+        {
+            return new VentPacket { EntityId = reactor.Id, State = reactor.Snapshot() };
+        }
+
+        internal static void Broadcast(Reactor reactor)
         {
             if (ready && MyAPIGateway.Multiplayer.IsServer)
-            {
-                var reactor = Find(state.EntityId);
-                if (reactor != null) PowerNetwork.Broadcast(Channel,
-                    new VentPacket { EntityId = state.EntityId, State = state }, reactor.Entity);
-            }
+                PowerNetwork.Broadcast(Channel, reactor.Entity, reactor, r => Snapshot(r));
         }
 
         public override VRage.Game.MyObjectBuilder_SessionComponent GetObjectBuilder()
@@ -206,7 +254,14 @@ namespace ArcanePower
                 MyAPIGateway.TerminalControls.CustomActionGetter -= Actions;
             }
             ready = false;
+            foreach (var reactor in Reactors.Values)
+            {
+                reactor.ReleaseConveyors();
+                reactor.Block.CubeGridChanged -= reactor.GridChanged;
+                Move(reactor, reactor.Block.CubeGrid, null);
+            }
             Reactors.Clear();
+            reactorsByGrid.Clear();
             actions.Clear();
         }
     }

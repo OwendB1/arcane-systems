@@ -28,7 +28,9 @@ namespace ArcanePower
         private float FuelEfficiency { get { return ControllerEfficiencies[Motion.RingCount - 2]; } }
         private MyReactor nativeReactor;
         private VRage.Game.Entity.MyInventoryBase fuelInventory;
-        private readonly List<IMyTerminalBlock> fuelSources = new List<IMyTerminalBlock>();
+        private readonly Dictionary<MyItemType, MyFixedPoint> stock = new Dictionary<MyItemType, MyFixedPoint>();
+        private ConveyorSources conveyorCache;
+        private List<IMyTerminalBlock> fuelSources;
         private readonly List<MyInventoryItem> transferItems = new List<MyInventoryItem>();
 
         private void InitializeFuel()
@@ -56,14 +58,24 @@ namespace ArcanePower
 
         private void FuelChanged(VRage.Game.Entity.MyInventoryBase inventory)
         {
+            stock.Clear();
             if (IsLive && MyAPIGateway.Multiplayer.IsServer) RefreshFuelCapacity();
+        }
+
+        private MyFixedPoint StockOf(MyItemType type)
+        {
+            var inventory = reactor.GetInventory();
+            if (!ReferenceEquals(inventory, fuelInventory)) return inventory.GetItemAmount(type);
+            MyFixedPoint amount;
+            if (!stock.TryGetValue(type, out amount)) stock[type] = amount = inventory.GetItemAmount(type);
+            return amount;
         }
 
         private bool HasUsableFuel()
         {
             return IsLive && Motion.FuelTier <= FuelTierLimit && (!ThermalVariant || ThermalFuelModeReady)
                 && (MyAPIGateway.Session.CreativeMode
-                || reactor.GetInventory().GetItemAmount(MyItemType.MakeIngot(Fuels[Motion.FuelTier - 1])) > 0
+                || StockOf(MyItemType.MakeIngot(Fuels[Motion.FuelTier - 1])) > 0
                 || (ThermalVariant && Motion.Thermal != null && Motion.Thermal.LoopVersion >= 2
                     && Motion.Thermal.Store.HotMJ > .001));
         }
@@ -75,7 +87,7 @@ namespace ArcanePower
             // Native inventory callbacks otherwise treat the empty FuelInfos
             // list as unlimited capacity. Our callback runs after theirs.
             float units = MyAPIGateway.Session.CreativeMode ? 1f
-                : (float)reactor.GetInventory().GetItemAmount(MyItemType.MakeIngot(Fuels[Motion.FuelTier - 1]));
+                : (float)StockOf(MyItemType.MakeIngot(Fuels[Motion.FuelTier - 1]));
             // Native capacity uses MW-seconds / 3600, including its per-frame
             // output cap. Canister endurance depends on the selected fuel;
             // controller efficiency determines the usable fraction.
@@ -106,7 +118,6 @@ namespace ArcanePower
                 if (reactor.PowerOutputMultiplier != clientMultiplier) reactor.PowerOutputMultiplier = clientMultiplier;
                 return;
             }
-            var inventory = reactor.GetInventory();
             // Keep the old tier until retained heat and its billable fuel debit
             // have cleared. A mode switch must not reprice already-produced heat.
             if (Motion.Core == CorePhase.Off && Motion.Vent == VentPhase.Idle && reactor.CurrentOutput <= 0
@@ -115,7 +126,7 @@ namespace ArcanePower
             {
                 int selected = -1;
                 for (int i = 0; i < Fuels.Length; i++)
-                    if (i < FuelTierLimit && inventory.GetItemAmount(MyItemType.MakeIngot(Fuels[i])) > 0) selected = i;
+                    if (i < FuelTierLimit && StockOf(MyItemType.MakeIngot(Fuels[i])) > 0) selected = i;
                 if (selected >= 0) Motion.FuelTier = selected + 1;
                 else if (Motion.FuelTier > FuelTierLimit) Motion.FuelTier = FuelTierLimit;
             }
@@ -129,41 +140,84 @@ namespace ArcanePower
             PayFuel(starvedBurn);
             RefreshFuelCapacity();
             RecoverResiduum();
-            if (reactor.UseConveyorSystem && networkTick % 100 == 0)
+            ServiceConveyors();
+        }
+
+        // A terminal network can span hundreds of inventories. Finish one pass
+        // before taking another snapshot so even the last cargo bay gets served.
+        private const int ConveyorBudget = 4;
+        private int conveyorBlock, conveyorSlot;
+
+        private void ServiceConveyors()
+        {
+            if (!reactor.UseConveyorSystem || reactor.CubeGrid == null)
             {
-                fuelSources.Clear();
-                var terminal = MyAPIGateway.TerminalActionsHelper.GetTerminalSystemForGrid(reactor.CubeGrid);
-                if (terminal == null) return;
-                terminal.GetBlocksOfType<IMyTerminalBlock>(fuelSources, b => b.HasInventory && b != reactor
-                    && !(b is IMyReactor) && b.HasPlayerAccess(reactor.OwnerId));
-                // Public inventory transfers check the real conveyor path and
-                // item filters; no teleportation or private conveyor API calls.
-                foreach (var block in fuelSources)
+                ReleaseConveyors();
+                return;
+            }
+            if (fuelSources == null && networkTick % 100 != 0) return;
+            var inventory = reactor.GetInventory();
+            if (fuelSources == null)
+            {
+                if (!NeedsConveyorService()) return;
+                fuelSources = ConveyorSources.For(reactor.CubeGrid, ref conveyorCache);
+                if (fuelSources == null) return;
+                conveyorBlock = conveyorSlot = 0;
+            }
+
+            for (int work = 0; work < ConveyorBudget && conveyorBlock < fuelSources.Count; work++)
+            {
+                var block = fuelSources[conveyorBlock];
+                if (!block.Closed && !block.MarkedForClose && block.HasInventory && conveyorSlot < block.InventoryCount
+                    && block.HasPlayerAccess(reactor.OwnerId)
+                    && (block.CubeGrid == reactor.CubeGrid || MyAPIGateway.GridGroups.HasConnection(
+                        reactor.CubeGrid, block.CubeGrid, VRage.Game.ModAPI.GridLinkTypeEnum.Logical)))
                 {
-                    for (int slot = 0; slot < block.InventoryCount; slot++)
-                    {
-                        var source = block.GetInventory(slot);
-                        ExportResiduum(source);
-                        PullTiles(source, inventory);
-                        for (int i = 0; i < FuelTierLimit; i++)
-                        {
-                            MyItemType type = MyItemType.MakeIngot(Fuels[i]);
-                            MyFixedPoint wanted = (MyFixedPoint)10 - inventory.GetItemAmount(type);
-                            if (wanted <= 0 || !source.CanTransferItemTo(inventory, type)) continue;
-                            transferItems.Clear();
-                            source.GetItems(transferItems, item => item.Type == type);
-                            foreach (var item in transferItems)
-                            {
-                                inventory.TransferItemFrom(source, item, MyFixedPoint.Min(wanted, item.Amount));
-                                wanted = (MyFixedPoint)10 - inventory.GetItemAmount(type);
-                                if (wanted <= 0) break;
-                            }
-                        }
-                    }
+                    var source = block.GetInventory(conveyorSlot++);
+                    if (source != null) ServiceInventory(source, inventory);
+                    if (conveyorSlot < block.InventoryCount) continue;
+                }
+                conveyorBlock++;
+                conveyorSlot = 0;
+            }
+            if (conveyorBlock == fuelSources.Count) fuelSources = null;
+        }
+
+        internal void ReleaseConveyors()
+        {
+            fuelSources = null;
+            ConveyorSources.Release(ref conveyorCache);
+        }
+
+        private bool NeedsConveyorService()
+        {
+            if (StockOf(MyItemType.MakeComponent(ResiduumSubtype)) > 0) return true;
+            for (int i = 0; i < FuelTierLimit; i++)
+                if (StockOf(MyItemType.MakeIngot(Fuels[i])) < 10) return true;
+            foreach (var type in TileTypes)
+                if (StockOf(type) < 80) return true;
+            return false;
+        }
+
+        private void ServiceInventory(VRage.Game.ModAPI.IMyInventory source, VRage.Game.ModAPI.IMyInventory inventory)
+        {
+            ExportResiduum(source);
+            PullTiles(source, inventory);
+            for (int i = 0; i < FuelTierLimit; i++)
+            {
+                MyItemType type = MyItemType.MakeIngot(Fuels[i]);
+                MyFixedPoint wanted = (MyFixedPoint)10 - StockOf(type);
+                if (wanted <= 0 || source.GetItemAmount(type) <= 0 || !source.CanTransferItemTo(inventory, type)) continue;
+                transferItems.Clear();
+                source.GetItems(transferItems, item => item.Type == type);
+                foreach (var item in transferItems)
+                {
+                    inventory.TransferItemFrom(source, item, MyFixedPoint.Min(wanted, item.Amount));
+                    wanted = (MyFixedPoint)10 - inventory.GetItemAmount(type);
+                    if (wanted <= 0) break;
                 }
             }
         }
-
 
         private void PayFuel(bool starvedBurn)
         {
@@ -200,7 +254,7 @@ namespace ArcanePower
 
         private void RecoverResiduum()
         {
-            if (!IsLive || !MyAPIGateway.Multiplayer.IsServer) return;
+            if (Motion.ResiduumMicroUnits < ResiduumScale || !IsLive || !MyAPIGateway.Multiplayer.IsServer) return;
             var inventory = reactor.GetInventory();
             var id = new MyDefinitionId(typeof(MyObjectBuilder_Component), ResiduumSubtype);
             var type = MyItemType.MakeComponent(ResiduumSubtype);
@@ -221,7 +275,7 @@ namespace ArcanePower
         {
             var inventory = reactor.GetInventory();
             var type = MyItemType.MakeComponent(ResiduumSubtype);
-            if (!inventory.CanTransferItemTo(target, type)) return;
+            if (StockOf(type) <= 0 || !inventory.CanTransferItemTo(target, type)) return;
             transferItems.Clear();
             inventory.GetItems(transferItems, item => item.Type == type);
             foreach (var item in transferItems) target.TransferItemFrom(inventory, item);

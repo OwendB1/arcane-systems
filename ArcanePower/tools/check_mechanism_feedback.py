@@ -28,6 +28,7 @@ state = motion[motion.index('    public enum CorePhase'):motion.index('    publi
 state = re.sub(r'\[Proto(?:Contract|Member\([^]]+\))\]', '', state)
 source = '''using System; using System.Collections.Generic; using VRageMath;
 using IMyCubeBlock = Block;
+using IMySlimBlock = Slim;
 public class ThermalReactorState {}
 ''' + state + (SRC / 'MechanismEvents.cs').read_text() + r'''
 static class MyAPIGateway {

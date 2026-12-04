@@ -1,9 +1,9 @@
 {
-  "version": "0.7.0",
+  "version": "0.8.0",
   "published": false,
-  "archive": "ArcanePower-0.7.0.zip",
-  "sha256": "0f608b125cfaa94626139f36004e6d69e5a2d5e149ca4e6ddb5a0fcd62f2c6ff",
-  "bytes": 523794423,
+  "archive": "ArcanePower-0.8.0.zip",
+  "sha256": "fd0bce51f9e81bda605a1f53b3f91faac68746d1df6a61a6b8615c7ea7c842c8",
+  "bytes": 523798827,
   "files": [
     {
       "path": "Audio/ArcanePower/Assembly.wav",
@@ -186,6 +186,11 @@
       "sha256": "118cb0b52ad88c19c9c32346ffd4ce08be5385c8919b7b428b86f7ae30ad5e0b"
     },
     {
+      "path": "Data/Scripts/ArcanePower/ConveyorSources.cs",
+      "bytes": 3522,
+      "sha256": "523ccf5d136821047bada08567fbdfc6491dbc2d2eaa2a10f6fab940e326531b"
+    },
+    {
       "path": "Data/Scripts/ArcanePower/CoreHazards.cs",
       "bytes": 27651,
       "sha256": "d0f91bee4189552bf96e414d19e2a7f955940e337d64134bcf7877abbaab3de5"
@@ -207,8 +212,8 @@
     },
     {
       "path": "Data/Scripts/ArcanePower/EnergyCore.cs",
-      "bytes": 22935,
-      "sha256": "f92f1b1de76d4721170e4513f0eb3d506b02522657c62288237f2fb996e75443"
+      "bytes": 22406,
+      "sha256": "6b5a12844515eb314e61e24a606fbf0cbfe3f03b8174f0bd263f984d2a077101"
     },
     {
       "path": "Data/Scripts/ArcanePower/EnergyModule.cs",
@@ -217,8 +222,8 @@
     },
     {
       "path": "Data/Scripts/ArcanePower/EnergySession.cs",
-      "bytes": 11052,
-      "sha256": "2801885d1f45871992882f980954744debb9c9ce3d0c48a75e6bb6bb12c5dde2"
+      "bytes": 11060,
+      "sha256": "5f48eb1164d97045f17a34119ad6f88af587edcb9258fcc3922ce76044e09120"
     },
     {
       "path": "Data/Scripts/ArcanePower/HudAPIv2.cs",
@@ -232,8 +237,8 @@
     },
     {
       "path": "Data/Scripts/ArcanePower/PowerNetwork.cs",
-      "bytes": 10350,
-      "sha256": "bb474c860e2e5c24caa6d79db37f69dd65d50607af9db43bb00d76bf2fca207b"
+      "bytes": 10414,
+      "sha256": "7253dd2d34f42febfcb6be2c00509a4fde40c04a4ce20a8f75927b2fc98947e0"
     },
     {
       "path": "Data/Scripts/ArcanePower/Reactor.Failure.cs",
@@ -242,13 +247,13 @@
     },
     {
       "path": "Data/Scripts/ArcanePower/Reactor.Fuel.cs",
-      "bytes": 13379,
-      "sha256": "10c5636a5101bb7117913840a5d5d3252f75db9d31206f5fd39f2c5c45681941"
+      "bytes": 15373,
+      "sha256": "1f96b2a2ab3478e85403fe8ea37d4e2bd64435524d86e50b65a12738d13cef52"
     },
     {
       "path": "Data/Scripts/ArcanePower/Reactor.Motion.cs",
-      "bytes": 39448,
-      "sha256": "8266bfa1e600f7251d31f3fc69041dd2b27045e2c928a799d3a8995062385a4d"
+      "bytes": 39622,
+      "sha256": "8b7b56d9fcecf144b0a5e3be7027042da741fe856ae4b5046f15bf406d194640"
     },
     {
       "path": "Data/Scripts/ArcanePower/Reactor.Power.cs",
@@ -267,23 +272,23 @@
     },
     {
       "path": "Data/Scripts/ArcanePower/Reactor.Status.cs",
-      "bytes": 31472,
-      "sha256": "cb3de082c4d05246522c2cef96aa28b585f209a60ec833cdbfa2744148ba6d8b"
+      "bytes": 31414,
+      "sha256": "8c492580702959a9493cd0bfb96005ce2607131b4f98092d7776a58c4a71c099"
     },
     {
       "path": "Data/Scripts/ArcanePower/Reactor.Thermal.cs",
-      "bytes": 14995,
-      "sha256": "8e4399436b8344b91a1dc0a39791ca8cc4bb9bfb3502c65a592a1f9f1e9363ce"
+      "bytes": 14940,
+      "sha256": "fa52b7fabd4801a88928174fa4da9a178e07e67e5d63cc9603c2853852506811"
     },
     {
       "path": "Data/Scripts/ArcanePower/Reactor.Tiles.cs",
-      "bytes": 10076,
-      "sha256": "a4a15747771c607efc7508d4de3fd0d5fde064b1612a4d92e8e6e8d7e631cb75"
+      "bytes": 10027,
+      "sha256": "853cbc6d11ca0235f0abe2062f9d9de76c737417217f54f9bc22da40a4ff77b8"
     },
     {
       "path": "Data/Scripts/ArcanePower/Reactor.VentRoute.cs",
-      "bytes": 4853,
-      "sha256": "f020feda9562b152ed4e6a9b1eedf684dd15343cc064a15b03e91c6fc301ea4c"
+      "bytes": 5425,
+      "sha256": "10fb121a5b0374e664b6d0fa404d2b93a69acac2fc341860682c5e9a5b3c3cf6"
     },
     {
       "path": "Data/Scripts/ArcanePower/Reactor.Visuals.cs",
@@ -292,8 +297,8 @@
     },
     {
       "path": "Data/Scripts/ArcanePower/Reactor.cs",
-      "bytes": 14177,
-      "sha256": "9f5f3dde6c5676442885b8f78e761f57ec12f607c76ef9cc426cbd44aad2d37e"
+      "bytes": 14244,
+      "sha256": "4c50fb505a1a33652fc53c1fc6cc6d1999148dabdabcffdcf38a349a6ce3a81b"
     },
     {
       "path": "Data/Scripts/ArcanePower/ReactorDashboard.cs",
@@ -342,13 +347,13 @@
     },
     {
       "path": "Data/Scripts/ArcanePower/ThermalBlock.Status.cs",
-      "bytes": 10044,
-      "sha256": "494e5114a5b42461387f4521a7222323b93b56aa7799657ec62ba8b7ccf42757"
+      "bytes": 10080,
+      "sha256": "3f96093f486b148facc85980caa5b5e1bba4fc747a8cb985f6b3045c0fb662ca"
     },
     {
       "path": "Data/Scripts/ArcanePower/ThermalBlock.cs",
-      "bytes": 17231,
-      "sha256": "48f54c0bc7a87fe98c3c293a0056aec53d0e35f93d5c52af79c96df21e372c79"
+      "bytes": 17664,
+      "sha256": "d7894156f6a7d01ede59ff4ec02ef264300da324343599530633faadcf2a2d41"
     },
     {
       "path": "Data/Scripts/ArcanePower/ThermalBuildGuide.Reactor.cs",
@@ -377,13 +382,13 @@
     },
     {
       "path": "Data/Scripts/ArcanePower/ThermalFlowVisuals.cs",
-      "bytes": 20374,
-      "sha256": "fbe5405d150e10178dc98b71e4edf2f369e1ec321bff8fa599fd057efa675124"
+      "bytes": 20346,
+      "sha256": "66c5811b7e61c8fea752da62e703b67a690e257512056de217f8b2c75ba8daf8"
     },
     {
       "path": "Data/Scripts/ArcanePower/ThermalForecast.cs",
-      "bytes": 9157,
-      "sha256": "9128134357db65aadc13e12adb5524f991dd334d2d3f92a20a2d4f43d4225999"
+      "bytes": 14669,
+      "sha256": "c297914aa9c005951186ff80fc91074925897ab1664aa5f2de2249a3d7738fbe"
     },
     {
       "path": "Data/Scripts/ArcanePower/ThermalIsolation.cs",
@@ -412,8 +417,8 @@
     },
     {
       "path": "Data/Scripts/ArcanePower/ThermalNetwork.cs",
-      "bytes": 21607,
-      "sha256": "d46fd018b950f73dfcb2ae5726c866b4d28f8550f98cd08528f5c2ae2be8032c"
+      "bytes": 22273,
+      "sha256": "7527bcc58383ea790ab17c3e5670ef548872a9e41c69800011614d5719e805bf"
     },
     {
       "path": "Data/Scripts/ArcanePower/ThermalPipeJoint.cs",
@@ -437,8 +442,8 @@
     },
     {
       "path": "Data/Scripts/ArcanePower/ThermalSession.Loops.cs",
-      "bytes": 10088,
-      "sha256": "87f8c25ba222d06b45a0a426f6b7b80cb179bfd1a8c312f7982c69f8798c94d5"
+      "bytes": 10547,
+      "sha256": "e860e19a3237fefe282483b0eff7b9b27ba104ab4ff4538e041a246734723bb7"
     },
     {
       "path": "Data/Scripts/ArcanePower/ThermalSession.Propulsion.cs",
@@ -447,13 +452,13 @@
     },
     {
       "path": "Data/Scripts/ArcanePower/ThermalSession.Radiators.cs",
-      "bytes": 3744,
-      "sha256": "cb0ddfd03994d652ad2ef7a48d2b938710ba5eba5b76361e306cc773ac85c371"
+      "bytes": 3812,
+      "sha256": "ee78c88e5384ecdfea95e715e652a11fa598084eb68970677c58c30ec2e16358"
     },
     {
       "path": "Data/Scripts/ArcanePower/ThermalSession.cs",
-      "bytes": 18068,
-      "sha256": "490197599aa37d657561255f72acfaad062d71ba104529a54d03a480e3f8eb95"
+      "bytes": 18910,
+      "sha256": "35c58eb5be2eee7c7738d3552ca1d6f5403c7b350c1b1c5b363b67a83d93a9ad"
     },
     {
       "path": "Data/Scripts/ArcanePower/VentHardware.cs",
@@ -462,8 +467,8 @@
     },
     {
       "path": "Data/Scripts/ArcanePower/VentSession.cs",
-      "bytes": 12025,
-      "sha256": "9c53c373800ecdbc3ed5e713b3785ec6de2aeb5affc1123db4d72952061cf1bc"
+      "bytes": 14272,
+      "sha256": "e65e497e2266812260da61c69a330da0c61befda40a04d4cbe0fd662b8ca094c"
     },
     {
       "path": "Data/Tablet.sbc",
@@ -4393,7 +4398,7 @@
     {
       "path": "metadata.mod",
       "bytes": 200,
-      "sha256": "3ec0ce4f0508576edd9941d534b7f4a4da90ad14e419847d63f836216c1768fe"
+      "sha256": "2c69fe045a1940a04806b68ec3d95e0c9409ff39716407f2baee8456cbe1dd19"
     }
   ],
   "native_assets": [

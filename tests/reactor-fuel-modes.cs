@@ -7,6 +7,8 @@ using ArcanePower;
 using VRage.Utils;
 using IMyTerminalBlock = Block;
 using IMyReactor = ReactorBlock;
+using IMyCubeGrid = Grid;
+using IMySlimBlock = Slim;
 namespace ProtoBuf {
  public class ProtoContractAttribute : Attribute {}
  public class ProtoMemberAttribute : Attribute { public bool OverwriteList; public ProtoMemberAttribute(int id){} }
@@ -15,7 +17,21 @@ namespace ArcanePower {
  public class ThermalRotorState { public bool Valid(long id){return true;} }
  public class ThermalRadiatorState { public int RequiredPanels;public bool Valid(long id){return true;} }
 }
+// CONVEYOR_CACHE
+class IMyGridGroupData {
+ public List<Grid> Grids=new List<Grid>();
+ public event Action<IMyGridGroupData,Grid,IMyGridGroupData> OnGridAdded,OnGridRemoved;
+ public event Action<IMyGridGroupData> OnReleased;
+ public List<Grid> GetGrids(List<Grid> destination){destination.AddRange(Grids);return destination;}
+ public void Add(Grid grid){Grids.Add(grid);grid.Group=this;if(OnGridAdded!=null)OnGridAdded(this,grid,null);}
+ public void Remove(Grid grid){Grids.Remove(grid);grid.Group=null;if(OnGridRemoved!=null)OnGridRemoved(this,grid,null);}
+ public void Release(){if(OnReleased!=null)OnReleased(this);}
+}
 class Grid {
+ public IMyGridGroupData Group;
+ public event Action<Slim> OnBlockAdded,OnBlockRemoved;
+ public void Added(Block block){if(OnBlockAdded!=null)OnBlockAdded(new Slim{FatBlock=block});}
+ public void Removed(Block block){if(OnBlockRemoved!=null)OnBlockRemoved(new Slim{FatBlock=block});}
  public long EntityId=1;
  public object Physics=new object();
  public Dictionary<Vector3I,Slim> Cells=new Dictionary<Vector3I,Slim>();
@@ -81,9 +97,11 @@ class Inventory {
  public bool Reachable=true,Room=true,RejectAdd;
  public bool CanItemsBeAdded(MyFixedPoint n,MyDefinitionId id){return Room;}
  public void AddItems(MyFixedPoint n,MyObjectBuilder_Component item){if(!RejectAdd && Room)Stock[item.SubtypeName]=GetItemAmount(MyItemType.MakeComponent(item.SubtypeName))+n;}
- public MyFixedPoint GetItemAmount(MyItemType type){MyFixedPoint n;return Stock.TryGetValue(type.Id,out n)?n:(MyFixedPoint)0;}
+ public int AmountReads;
+ public MyFixedPoint GetItemAmount(MyItemType type){AmountReads++;MyFixedPoint n;return Stock.TryGetValue(type.Id,out n)?n:(MyFixedPoint)0;}
  public void RemoveItemsOfType(MyFixedPoint n,MyObjectBuilder_Ingot type){Stock[type.SubtypeName]-=n;}
- public bool CanTransferItemTo(Inventory target,MyItemType type){return Reachable && target.Reachable;}
+ public static int RouteChecks;
+ public bool CanTransferItemTo(Inventory target,MyItemType type){RouteChecks++;return Reachable && target.Reachable;}
  public void GetItems(List<MyInventoryItem> items,Func<MyInventoryItem,bool> filter){
   foreach(var pair in Stock){var item=new MyInventoryItem{Type=MyItemType.MakeIngot(pair.Key),Amount=pair.Value};if(filter(item))items.Add(item);}
  }
@@ -95,14 +113,22 @@ class Inventory {
 }
 class Terminal {
  public List<Block> Blocks=new List<Block>();
+ public int Snapshots;
  public void GetBlocksOfType<T>(List<T> list,Func<T,bool> filter) where T:class {
-  foreach(var block in Blocks){var b=block as T;if(b!=null && filter(b))list.Add(b);}
+  Snapshots++;foreach(var block in Blocks){var b=block as T;if(b!=null && filter(b))list.Add(b);}
  }
 }
 enum VentCommand {Sync}
-static class VentSession {public static void SendCommand(long id,VentCommand command){}}
+static class VentSession {public static List<Reactor> OnGrid(long id){return null;} public static void SendCommand(long id,VentCommand command){}}
 static class PowerNetwork {public static bool NeedsRemoteRefresh(object entity){return false;}}
+enum GridLinkTypeEnum {Logical}
 static class MyAPIGateway {
+ public static class GridGroups {
+  public static IMyGridGroupData GetGridGroup(GridLinkTypeEnum link,Grid g){
+   if(g.Group==null)new IMyGridGroupData().Add(g);return g.Group;
+  }
+  public static bool HasConnection(Grid a,Grid b,GridLinkTypeEnum link){return a.Group!=null && a.Group==b.Group;}
+ }
  public static class Multiplayer {public static bool IsServer=true;}
  public static class Session {public static bool CreativeMode;public static int GameplayFrameCounter;}
  public static class Utilities {public static bool IsDedicated=true;}
@@ -134,8 +160,12 @@ class Reactor {
  int controllerDiscoveryFrames=600,reloadPowerFrames,criticalChecks;
  float previousControllers=2;
  bool restoreLegacyHardware,thermalStartRequested,receivedState=true;
+ bool VisualDue {get{return !MyAPIGateway.Utilities.IsDedicated;}}
  bool IsLive=true,ThermalVariant=true,motionInitialized=true,thermalRestoreFault,CanOperate=true,ManifoldRigReady=true;
- List<IMyTerminalBlock> fuelSources=new List<IMyTerminalBlock>();
+ ConveyorSources conveyorCache;List<IMyTerminalBlock> fuelSources;
+ Inventory fuelInventory;
+ Dictionary<MyItemType,MyFixedPoint> stock=new Dictionary<MyItemType,MyFixedPoint>();
+ static readonly MyItemType[] TileTypes={MyItemType.MakeComponent("ArcaneContainmentTile")};
  List<MyInventoryItem> transferItems=new List<MyInventoryItem>();
  readonly List<ContainmentController> powerControllers=new List<ContainmentController>();
  const float CooldownHeat=.15f;
@@ -283,11 +313,59 @@ class Reactor {
   Need(!mixed.HasUsableFuel(),"transition cannot bypass startup gate");
   foreach(ThermalMode mode in Enum.GetValues(typeof(ThermalMode))){
    var r=new Reactor();r.Mode(mode);r.reactor.UseConveyorSystem=true;r.networkTick=0;
-   var cargo=new Block();for(int i=0;i<3;i++)cargo.Inventory.Stock[Fuels[i]]=(MyFixedPoint)100;
+   var cargo=new Block{CubeGrid=r.Block.CubeGrid};for(int i=0;i<3;i++)cargo.Inventory.Stock[Fuels[i]]=(MyFixedPoint)100;
    MyAPIGateway.TerminalActionsHelper.Terminal.Blocks.Clear();MyAPIGateway.TerminalActionsHelper.Terminal.Blocks.Add(cargo);
    r.UpdateFuel();Need(r.Stock(1)==10,"conveyor supplies Aether");
    Need(r.Stock(2)==(mode==ThermalMode.Brayton?10:0) && r.Stock(3)==(mode==ThermalMode.Brayton?10:0),"conveyor follows fuel mode");
   }
+ }
+ static void ConveyorBudgetAndAccess(){
+  var r=new Reactor();r.reactor.UseConveyorSystem=true;r.Mode(ThermalMode.Standalone);
+  var terminal=MyAPIGateway.TerminalActionsHelper.Terminal;
+  terminal.Blocks.Clear();
+  for(int i=0;i<405;i++)terminal.Blocks.Add(new Block{CubeGrid=r.Block.CubeGrid});
+  // The first hundred visits carry no useful stock. Late entries change
+  // ownership, grid and lifetime after discovery but before service.
+  for(int i=400;i<405;i++)terminal.Blocks[i].Inventory.Stock[Fuels[0]]=(MyFixedPoint)10;
+  terminal.Blocks[404].InventoryCount=2;
+  Inventory.RouteChecks=0;
+  for(r.networkTick=0;r.networkTick<100;r.networkTick++)r.ServiceConveyors();
+  Need(r.conveyorBlock==400 && Inventory.RouteChecks==0,"four empty inventories per call and no conveyor path queries");
+  terminal.Blocks[400].Accessible=false;terminal.Blocks[401].CubeGrid=new Grid();
+  terminal.Blocks[402].MarkedForClose=true;terminal.Blocks[403].Closed=true;
+  r.ServiceConveyors();Need(r.Stock(1)==0,"queued work rechecks ownership, grid splits and closed blocks");
+  r.networkTick++;r.ServiceConveyors();
+  Need(r.Stock(1)==10 && r.fuelSources==null,"pass reaches final cargo even across the next scan period");
+  int visits=terminal.Snapshots;
+  foreach(var type in TileTypes)r.reactor.Inventory.Stock[type.Id]=(MyFixedPoint)80;
+  r.networkTick=200;r.ServiceConveyors();
+  Need(terminal.Snapshots==visits,"fully stocked reactors skip terminal discovery");
+  r.Stock(1,0);r.ServiceConveyors();r.reactor.UseConveyorSystem=false;r.ServiceConveyors();
+  Need(r.fuelSources==null,"disabling conveyors cancels unfinished work");
+  terminal.Blocks.Clear();
+ }
+ static void CacheEvents(){
+  var r=new Reactor();var grid=r.Block.CubeGrid;
+  var terminal=MyAPIGateway.TerminalActionsHelper.Terminal;
+  var cargo=new Block{CubeGrid=grid};terminal.Blocks.Clear();terminal.Blocks.Add(cargo);
+  ConveyorSources first=null,second=null;
+  var list=ConveyorSources.For(grid,ref first);int scans=terminal.Snapshots;
+  Need(list==ConveyorSources.For(grid,ref second) && scans==terminal.Snapshots,"two reactors share terminal discovery");
+  var subgrid=new Grid();grid.Group.Add(subgrid);
+  var added=new Block{CubeGrid=subgrid};terminal.Blocks.Add(added);subgrid.Added(added);
+  var updated=ConveyorSources.For(grid,ref first);
+  Need(updated.Count==2 && list.Count==1,"joined grid and new cargo rebuild without mutating an active sweep");
+  terminal.Blocks.Remove(added);subgrid.Removed(added);
+  Need(ConveyorSources.For(grid,ref second).Count==1,"removed cargo invalidates the shared candidate list");
+  grid.Group.Remove(subgrid);ConveyorSources.For(grid,ref first);scans=terminal.Snapshots;subgrid.Added(added);
+  ConveyorSources.For(grid,ref second);Need(terminal.Snapshots==scans,"departed grid stops invalidating the cache");
+  var group=grid.Group;group.Remove(grid);group.Release();group.Add(grid);
+  Need(ConveyorSources.For(grid,ref second)!=updated && terminal.Snapshots==scans+1,"pooled logical group starts with a fresh cache");
+  ConveyorSources.Release(ref first);ConveyorSources.Release(ref second);terminal.Blocks.Clear();
+  r.fuelInventory=r.reactor.Inventory;r.Stock(1,4);
+  var type=MyItemType.MakeIngot(Fuels[0]);int reads=r.fuelInventory.AmountReads;
+  Need(r.StockOf(type)==4 && r.StockOf(type)==4 && r.fuelInventory.AmountReads==reads+1,"stock cache queries an unchanged inventory once");
+  r.Stock(1,0);r.FuelChanged(r.fuelInventory);Need(r.StockOf(type)==0,"inventory callback invalidates cached fuel");
  }
  static void ControllerAndCommands(){
   var r=new Reactor();r.Controllers(false);
@@ -549,7 +627,7 @@ class Reactor {
   var empty=new Reactor();empty.Running();empty.Motion.FuelDebt=.5;empty.UpdateFuel();Need(empty.Motion.ResiduumMicroUnits==0,"unpaid debt earns nothing");
   foreach(int kind in new[]{0,1,2,3}){
    var r=new Reactor();r.Stock(1,2);r.reactor.Inventory.Stock[ResiduumSubtype]=(MyFixedPoint)3;r.reactor.UseConveyorSystem=kind!=1;r.networkTick=0;
-   var cargo=new Block{Accessible=kind!=2};cargo.Inventory.Reachable=kind!=3;
+   var cargo=new Block{Accessible=kind!=2,CubeGrid=r.Block.CubeGrid};cargo.Inventory.Reachable=kind!=3;
    MyAPIGateway.TerminalActionsHelper.Terminal.Blocks.Clear();MyAPIGateway.TerminalActionsHelper.Terminal.Blocks.Add(cargo);
    r.UpdateFuel();Near((double)cargo.Inventory.GetItemAmount(MyItemType.MakeComponent(ResiduumSubtype)),kind==0?3:0,"export obeys conveyor toggle, access and connectivity");
    Near((double)cargo.Inventory.GetItemAmount(MyItemType.MakeIngot(Fuels[0])),0,"export never removes fuel");
@@ -770,7 +848,7 @@ class Reactor {
   Need(root.CircuitRevision==4 && panel.CircuitRevision==2,"removed extension unsubscribes even after GameLogic.Entity is released");
   ThermalSession.Blocks.Clear();
  }
- static void Main(){RuntimeFaultShutdown();RebalancedRatings();ReloadInitialization();OutputLifetime();ReservationSafety();FixedElectricalDemand();FuelBalance();Residuum();FuelMatrix();ControllerAndCommands();CoolingAndAccounting();CircuitShutdown();CircuitAccounting();RadiatorRemoval();Console.WriteLine("PASS: "+checks+" production fuel/mode/controller checks; survival/creative, terminal/server, inventory/conveyors, restore, cooldown and paid-heat accounting");}
+ static void Main(){CacheEvents();ConveyorBudgetAndAccess();RuntimeFaultShutdown();RebalancedRatings();ReloadInitialization();OutputLifetime();ReservationSafety();FixedElectricalDemand();FuelBalance();Residuum();FuelMatrix();ControllerAndCommands();CoolingAndAccounting();CircuitShutdown();CircuitAccounting();RadiatorRemoval();Console.WriteLine("PASS: "+checks+" production fuel/mode/controller checks; survival/creative, terminal/server, inventory/conveyors, restore, cooldown and paid-heat accounting");}
 }
 
 // Recording engine doubles; the circuit dispatcher and heat transport are injected unchanged.
@@ -811,6 +889,7 @@ class ThermalSession {
  internal static Dictionary<long,ThermalBlock> Blocks=new Dictionary<long,ThermalBlock>();
  internal static Dictionary<long,ThermalCircuitCache> circuitGraphs=new Dictionary<long,ThermalCircuitCache>();
  internal void Changed(long grid){InvalidateCircuits(grid);}
+ static IEnumerable<ThermalBlock> activeMachines {get{return Blocks.Values;}}
  internal static void Link(){LinkRadiators();}
  bool captureFlow=true;
  class FlowView {internal ThermalFlowState State;}
@@ -821,8 +900,8 @@ class ThermalSession {
  internal byte Valves;
  void CaptureIsolation(ThermalNetwork network,List<ThermalEndpoint> endpoints,byte valves){Valves=valves;}
  // Production declares these beside AdvanceLoops; Step rebuilds the per-frame grid index.
- readonly Dictionary<long,List<ThermalEndpoint>> rotarySnapshots=new Dictionary<long,List<ThermalEndpoint>>();
- readonly List<ThermalBlock> circuitMachines=new List<ThermalBlock>();
+ // LOOP_FIELDS
+ readonly HashSet<long> flowSinks=new HashSet<long>();
  readonly Dictionary<long,List<ThermalBlock>> machinesByGrid=new Dictionary<long,List<ThermalBlock>>();
  static readonly Comparison<ThermalBlock> ById=(a,b)=>a.Entity.EntityId.CompareTo(b.Entity.EntityId);
  internal void Step(Reactor source,List<ThermalBlock> machines){
@@ -836,7 +915,7 @@ class ThermalSession {
   foreach(var machine in machines){machine.Entity=machine.Block;machine.OutputGrantMW=0;
    machine.CoolingConnected=false;machine.CoolingRejectedMW=0;
    ResetColour(machine.Block.EntityId,machine.Node.Ports.Length,machine.Healthy);}
-  AdvanceLoops(source,new List<Reactor>{source},new HashSet<long>());
+  AdvanceLoops(source,new HashSet<long>());
   foreach(var machine in machines)if(machine.Generator!=null && machine.OutputGrant==null)machine.Generator.CurrentOutput=0;
  }
  // PRODUCTION_LOOPS

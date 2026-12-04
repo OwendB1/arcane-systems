@@ -30,7 +30,6 @@ namespace ArcanePower
         private static readonly MyDefinitionId Electricity = MyResourceDistributorComponent.ElectricityId;
         private MyBatteryBlock battery;
         private IMyBatteryBlock block;
-        private readonly List<IMyReactor> reactors = new List<IMyReactor>();
         private readonly List<EnergyCore> cells = new List<EnergyCore>(5);
         private readonly List<EnergyCore> previousCells = new List<EnergyCore>(5);
         private readonly MyIni settings = new MyIni();
@@ -263,21 +262,12 @@ namespace ArcanePower
                 if (!cell.block.Closed && !cells.Contains(cell)) cell.Disconnect();
             stored = 0; capacity = 0;
             foreach (var cell in cells) { stored += cell.StoredEnergy; capacity += cell.block.MaxStoredPower; }
-            if (tick % 100 == 1)
-            {
-                reactors.Clear();
-                var terminal = MyAPIGateway.TerminalActionsHelper.GetTerminalSystemForGrid(block.CubeGrid);
-                if (terminal != null) terminal.GetBlocksOfType(reactors,
-                    r => r.CubeGrid == block.CubeGrid && r.HasPlayerAccess(block.OwnerId));
-            }
             emergency = false;
-            if (emergencyEnabled)
+            var reactors = emergencyEnabled ? VentSession.OnGrid(block.CubeGrid.EntityId) : null;
+            if (reactors != null)
                 foreach (var reactor in reactors)
-                {
-                    if (reactor.Closed || reactor.CubeGrid != block.CubeGrid || !reactor.HasPlayerAccess(block.OwnerId)) continue;
-                    var logic = reactor.GameLogic.GetAs<Reactor>();
-                    if (logic != null && logic.NeedsStorageSupport) { emergency = true; break; }
-                }
+                    if (reactor.Block.HasPlayerAccess(block.OwnerId) && reactor.NeedsStorageSupport)
+                    { emergency = true; break; }
             if (MyAPIGateway.Multiplayer.IsServer && Healthy(block) && emergency && block.ChargeMode == ChargeMode.Recharge)
                 block.ChargeMode = ChargeMode.Auto; // Deliberately visible and persistent; no silent switch back.
             status = !Healthy(block) ? "Core offline" : emergency ? "Emergency reserve available (Auto override)"

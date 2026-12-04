@@ -30,7 +30,7 @@ namespace ArcanePower
                     || (Motion.Core == CorePhase.Off && (Motion.Heat > CooldownHeat || heatToDrain > .001)));
             bool creative = MyAPIGateway.Session.CreativeMode;
             double fuel = MyAPIGateway.Multiplayer.IsServer
-                ? (double)reactor.GetInventory().GetItemAmount(MyItemType.MakeIngot(Fuels[Motion.FuelTier - 1]))
+                ? (double)StockOf(MyItemType.MakeIngot(Fuels[Motion.FuelTier - 1]))
                 : Motion.Telemetry == null ? 0 : Motion.Telemetry.Fuel;
             int[] tileStock = DisplayTiles;
             double tiles = (tileStock[0] + tileStock[1] + tileStock[2]) * 4;
@@ -154,7 +154,7 @@ namespace ArcanePower
             Section(text, "SUPPLIES & VENT");
             if (ThermalVariant)
             {
-                Row(text, "Aether Residuum", Number(MyAPIGateway.Multiplayer.IsServer ? (double)reactor.GetInventory().GetItemAmount(MyItemType.MakeComponent(ResiduumSubtype)) : Motion.Telemetry == null ? 0 : Motion.Telemetry.Residuum, "0") + " recovered units");
+                Row(text, "Aether Residuum", Number(MyAPIGateway.Multiplayer.IsServer ? (double)StockOf(MyItemType.MakeComponent(ResiduumSubtype)) : Motion.Telemetry == null ? 0 : Motion.Telemetry.Residuum, "0") + " recovered units");
                 Row(text, "Residuum pending", Number(Motion.ResiduumMicroUnits / (double)ResiduumScale, "0.######") + " units / 10 per Aether canister");
                 if (Motion.ResiduumMicroUnits >= ResiduumScale)
                     Line(text, "yellow", "Clear reactor inventory space or connect cargo to collect retained Residuum.");

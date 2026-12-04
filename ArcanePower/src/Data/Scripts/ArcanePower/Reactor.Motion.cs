@@ -137,8 +137,16 @@ namespace ArcanePower
         internal long Id { get { return Entity.EntityId; } }
         internal IMyReactor Block { get { return reactor; } }
 
+        internal void GridChanged(IMyCubeGrid oldGrid)
+        {
+            ReleaseConveyors();
+            VentSession.Move(this, oldGrid, reactor.CubeGrid);
+        }
+
         private void InitializeMotion()
         {
+            networkTick = (int)(Id & 0x7fff) % 300;
+            savedAt = networkTick;
             Motion.EntityId = Id;
             RefreshRestPoses();
             if (MyAPIGateway.Multiplayer.IsServer && Entity.Storage != null)
@@ -547,9 +555,8 @@ namespace ArcanePower
         private void PublishMotion()
         {
             long profiled = ArcaneProfiler.Start();
-            Snapshot();
             Motion.Sequence++;
-            VentSession.Broadcast(Motion);
+            VentSession.Broadcast(this);
             // SE's composite logic (another mod on this block) does not forward
             // IsSerialized; keep streamed/transferred copies at most 5 s old.
             if (Entity.GameLogic != this && networkTick - savedAt >= 300) { savedAt = networkTick; SaveMotion(); }
@@ -568,9 +575,9 @@ namespace ArcanePower
         {
             if (MyAPIGateway.Multiplayer.IsServer && IsLive)
                 Motion.Telemetry = new ReactorTelemetry {
-                    Fuel = (double)reactor.GetInventory().GetItemAmount(VRage.Game.ModAPI.Ingame.MyItemType.MakeIngot(Fuels[Motion.FuelTier - 1])),
+                    Fuel = (double)StockOf(VRage.Game.ModAPI.Ingame.MyItemType.MakeIngot(Fuels[Motion.FuelTier - 1])),
                     TileQuartets = SpareTileQuartets(),
-                    Residuum = (double)reactor.GetInventory().GetItemAmount(VRage.Game.ModAPI.Ingame.MyItemType.MakeComponent(ResiduumSubtype)),
+                    Residuum = (double)StockOf(VRage.Game.ModAPI.Ingame.MyItemType.MakeComponent(ResiduumSubtype)),
                     Controllers = Math.Max(0, previousControllers), RingCapacity = controllerRingCapacity,
                     AdvancedController = HasAdvancedController(), FuelReady = HasUsableFuel()
                 };

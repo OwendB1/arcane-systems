@@ -1524,6 +1524,31 @@ public static partial class ThermalRuntimeChecks
         var passive = new ThermalForecast(); passive.Update(.8, 0, false, trapped, 100, false);
         Check(passive.CooldownSeconds < 0, "paid fuel credit consumes the shared passive drain budget before trapped loop heat");
         Near(trapped.Store.HotMJ, 10000, "cooldown estimate preserves unused paid fuel credit");
+        // A partly used drain interval passes from housing to credit and then
+        // through two circuits, each with its own simultaneous active cooler.
+        var shared = new ThermalReactorState { Mode = ThermalMode.Brayton };
+        shared.Store.WasteMJ = 12.35; shared.Store.HotMJ = 17.13;
+        shared.Loops[0].ExcessMJ = 53; shared.Loops[0].CoolingMW = .61;
+        shared.Loops[1].ExcessMJ = 48; shared.Loops[1].CoolingMW = .12;
+        var sharedForecast = Forecast(.74, 0, shared, false);
+        float liveHeat = .74f;
+        int frames = 0;
+        while (liveHeat > ThermalMath.CooldownHeat && frames < 18000)
+        {
+            foreach (var circuit in shared.Loops) ThermalMath.CoolCircuit(circuit, circuit.CoolingMW);
+            double budget = 2.0 / 60;
+            budget -= ThermalMath.Reject(shared.Store, budget, false);
+            budget -= ThermalMath.Reject(shared.Store, budget, true);
+            foreach (var circuit in shared.Loops)
+            {
+                double removed = Math.Min(circuit.ExcessMJ, budget);
+                circuit.ExcessMJ -= removed; budget -= removed;
+            }
+            liveHeat = (float)ThermalMath.ApproachCoreHeat(liveHeat, ThermalMath.WasteHeatLevel(shared, 100), false);
+            frames++;
+        }
+        Check(Math.Abs(sharedForecast.CooldownSeconds - frames / 60.0) < .5,
+            "shared passive drain handoffs predict live cooldown within one reporting interval");
         var motion = new MotionState { CooldownStartHeat = .8f, ForecastCooldownSeconds = 50 };
         var wire = ProtoBuf.Meta.RuntimeTypeModel.Create();
         using (var stream = new MemoryStream())
@@ -1618,9 +1643,46 @@ public static partial class ThermalRuntimeChecks
         isolated.Loops[0].CoolingMW = 100; isolated.Loops[1].CoolingMW = 0;
         var hot = Forecast(.8, .8, isolated);
         Check(hot.Warning && hot.Circuit == 2 && hot.MeltdownSeconds > 0, "cold circuit surplus cannot mask circuit 2");
+        // One circuit drains as a second accumulates waste. The core first
+        // cools, turns, then overheats under the second circuit's rising target.
+        var takeover = new ThermalReactorState { Mode = ThermalMode.Brayton, RequiredCoolingMW = 22, ProducedMW = 40 };
+        takeover.Loops[0].Connected = takeover.Loops[1].Connected = true;
+        takeover.Loops[0].ExcessMJ = 50; takeover.Loops[0].CoolingMW = 3;
+        takeover.Loops[1].OutputMW = 22; takeover.Loops[1].CoolingMW = 19.5;
+        var prediction = Forecast(1.05, .4, takeover);
+        float actualHeat = 1.05f;
+        double actualPeak = actualHeat;
+        for (int frame = 0; frame < 3600; frame++)
+        {
+            takeover.Loops[0].ExcessMJ = Math.Max(0, takeover.Loops[0].ExcessMJ - 3.0 / 60);
+            takeover.Loops[1].ExcessMJ += 2.5 / 60;
+            bool tripped = actualHeat >= 1.25f;
+            actualHeat = (float)ThermalMath.ApproachCoreHeat(actualHeat,
+                tripped ? 4 : Math.Max(.4, ThermalMath.WasteHeatLevel(takeover, 100)), tripped);
+            actualPeak = Math.Max(actualPeak, actualHeat);
+        }
+        Check(prediction.Circuit == 2 && Math.Abs(prediction.PeakHeat - actualPeak) < .02,
+            "changing dominant circuit and heat response predict the live peak");
         var standalone = new ThermalReactorState { ProducedMW = 100, RequiredCoolingMW = 80, CoolingMW = 80 };
         standalone.Store.HotMJ = 1000000;
         Check(!Forecast(1, 1, standalone).Warning, "balanced standalone and paid fuel credit never warn");
+        // Circuit 2 trips the core on the first step. Circuit 4 would overtake it
+        // later in the minute, once the forecast already follows the critical curve.
+        var crossing = new ThermalReactorState { Mode = ThermalMode.Brayton, RequiredCoolingMW = 36000 };
+        crossing.Loops[1].ExcessMJ = 125;
+        crossing.Loops[3].Connected = true;
+        crossing.Loops[3].OutputMW = 36000;
+        var criticalForecast = new ThermalForecast();
+        criticalForecast.Update(1.2499, 0, false, crossing, 100, true);
+        Check(criticalForecast.Circuit == 2 && criticalForecast.MeltdownSeconds == .1 && criticalForecast.OverheatSeconds == 0,
+            "first critical crossing retains its time and driving circuit");
+        double expectedCriticalPeak = 1.2499 + (2.5 - 1.2499) * (1 - Math.Pow(1 - 1.0 / 3600, 6));
+        for (int step = 1; step < 600; step++) expectedCriticalPeak += (4 - expectedCriticalPeak) * (1 - Math.Pow(1 - 1.0 / 720, 6));
+        Near(criticalForecast.PeakHeat, expectedCriticalPeak, "critical projection finishes the remaining 599 steps");
+        criticalForecast = new ThermalForecast();
+        criticalForecast.Update(1.25, 0, false, crossing, 100, true);
+        Check(criticalForecast.MeltdownSeconds == 0 && criticalForecast.Circuit == 0 && criticalForecast.Warning,
+            "already-critical heat starts at time zero with no newly responsible circuit");
         var cooling = new ThermalReactorState { Mode = ThermalMode.Brayton };
         cooling.Loops[0].ExcessMJ = cooling.Loops[1].ExcessMJ = 50;
         var passive = Forecast(.8, 0, cooling, false);

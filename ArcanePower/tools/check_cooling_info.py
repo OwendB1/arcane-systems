@@ -27,10 +27,12 @@ using System.IO;
 using System.Text;
 using ProtoBuf;
 using ArcanePower;
+using Sandbox.ModAPI;
 namespace VRage.Utils { public class MyLog {public static MyLog Default=new MyLog();public void WriteLine(string value){}} }
+namespace Sandbox.ModAPI {
 static class MyAPIGateway {
  public static class Multiplayer {
-  public static bool IsServer;public static byte[] Sent;
+  public static bool IsServer=true;public static byte[] Sent;
   public static void SendMessageTo(ushort channel,byte[] bytes,ulong target){Sent=bytes;}
  }
  public static class Utilities {
@@ -39,6 +41,7 @@ static class MyAPIGateway {
   public static byte[] SerializeToBinary<T>(T value){using(var s=new MemoryStream()){model.Serialize(s,value);return s.ToArray();}}
   public static T SerializeFromBinary<T>(byte[] bytes){using(var s=new MemoryStream(bytes))return (T)model.Deserialize(s,null,typeof(T));}
  }
+}
 }
 static class PowerNetwork {
  public const int MaxPacketBytes=65536;
@@ -92,7 +95,11 @@ namespace ArcanePower {
    Need(hull.Text().Contains("HULL RADIATOR") && hull.Text().Contains("front radiator face"),"fixed hull radiator explains its one exposed face");
    Need(!hull.Text().Contains("Tracking:") && !hull.Text().Contains("Panel angle:") && !hull.Text().Contains("Panel stack:"),"fixed radiator has no tracking or stack controls");
    Need(ThermalSession.Eligible(hull) && hull.CaptureCooling().Valid(1),"fixed radiator participates in measured cooling telemetry");
-   var air=Block(ThermalKind.AirCooler);Need(air.Text().Contains("Waiting for cooling readings"),"unmeasured state is explicit");
+   var air=Block(ThermalKind.AirCooler);
+   MyAPIGateway.Multiplayer.IsServer=false;
+   Need(air.Text().Contains("Waiting for cooling readings"),"unmeasured client state is explicit");
+   MyAPIGateway.Multiplayer.IsServer=true;
+   Need(!air.Text().Contains("Waiting for cooling readings"),"local terminal has measurements without a network observer");
    double capacity=ThermalMath.AirCooling(1000,.5,.5);air.Sample(capacity,capacity,.5,.5);
    air.Store.HotMJ=20;air.Store.WasteMJ=30;
    var measured=air.CaptureCooling();Need(measured.Valid(1),"measured cooler snapshot validates");
@@ -127,8 +134,9 @@ namespace ArcanePower {
    Near(measured.AvailableMW,8000,"extension counted once in stack capacity");
    Need(root.Text().Contains("Efficiency: 72.7%") && root.Text().Contains("Panel stack: 2 / 3") && !root.Text().Contains("Base panel:"),"stack efficiency weighted by capacity");
    Need(root.Text().Contains("Solar cooling factor: 50%") && root.Text().Contains("Ambient cooling factor: 100%") && root.Text().Contains("Air density: 0%"),"radiator losses and vacuum measurement exposed");
+   int baseSamples=root.Samples;
    panel.CaptureCooling();Need(panel.Text().Contains("Efficiency: 75%") && panel.Text().Contains("7.5 GW / 10 GW rated"),"extension shows its own contribution");
-   Need(panel.Text().Contains("attached to radiator axis") && root.Samples==2,"extension reads its base's cached environment");
+   Need(panel.Text().Contains("attached to radiator axis") && root.Samples==baseSamples+4,"extension reads its base's cached environment");
    panel.RadiatorBase=null;panel.CaptureCooling();Need(panel.Text().Contains("UNATTACHED PANEL") && panel.Text().Contains("Efficiency: 0%"),"detached extension cannot report stale capacity");
    root.Store.Fault="Test isolation";root.CaptureCooling();Need(root.Text().Contains("ISOLATED / Test isolation") && root.Text().Contains("Efficiency: 0%"),"runtime isolation visible");
    root.Store.Fault=null;

@@ -132,7 +132,8 @@ namespace ArcanePower {
         double ThermalHeatMW { get { return PowerMW[Motion.FuelTier-1]/.40; } }
         float ElectricalRatingMW { get { return PowerMW[Motion.FuelTier-1]; } }
         void RefreshThermalCapacity() { throw new InvalidOperationException("Use the thermal fuel fixture"); }
-        void RecoverResiduum() {} void ExportResiduum(Inventory target) {}
+        MyFixedPoint StockOf(MyItemType type){return reactor.GetInventory().GetItemAmount(type);}
+        void ServiceConveyors() {} void RecoverResiduum() {} void ExportResiduum(Inventory target) {}
         static int[] TileTypes=new int[3];
         const float CooldownHeat=.15f;
         List<IMyTerminalBlock> fuelSources=new List<IMyTerminalBlock>();

@@ -79,6 +79,7 @@ CHECKS = r'''
         MotionState Motion=new MotionState();
         static readonly float[] PowerMW={10000,100000,1000000};
         List<MyInventoryItem> transferItems=new List<MyInventoryItem>();
+        MyFixedPoint StockOf(MyItemType type){return reactor.GetInventory().GetItemAmount(type);}
         void SaveMotion() {}
         void BeginShutdown() {}
         void RefreshFuelCapacity() {}

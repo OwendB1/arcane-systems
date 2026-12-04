@@ -172,7 +172,7 @@ namespace ArcanePower
             catch (Exception error) { MyLog.Default.WriteLine("ArcanePower: send failed on " + channel + ": " + error.Message); return false; }
         }
 
-        internal static void Broadcast<T>(ushort channel, T packet, IMyEntity entity)
+        internal static void Broadcast<TSource, TPacket>(ushort channel, IMyEntity entity, TSource source, Func<TSource, TPacket> snapshot)
         {
             if (!MyAPIGateway.Multiplayer.IsServer) return;
             byte[] bytes = null;
@@ -181,7 +181,7 @@ namespace ArcanePower
                 if (!CanObserve(player.SteamUserId, player.GetPosition(), entity)) continue;
                 if (bytes == null)
                 {
-                    try { bytes = MyAPIGateway.Utilities.SerializeToBinary(packet); }
+                    try { bytes = MyAPIGateway.Utilities.SerializeToBinary(snapshot(source)); }
                     catch (Exception error) { MyLog.Default.WriteLine("ArcanePower: serialization failed: " + error.Message); return; }
                     if (bytes == null || bytes.Length == 0 || bytes.Length > MaxPacketBytes)
                     { MyLog.Default.WriteLine("ArcanePower: rejected empty/oversized packet on " + channel); return; }

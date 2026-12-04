@@ -20,14 +20,24 @@ class Slim { public float BuildLevelRatio=1; public IMyCubeBlock FatBlock; }
 class Definition { public string SubtypeName; }
 class Orientation { public Base6Directions.Direction Forward=Base6Directions.Direction.Forward, Up=Base6Directions.Direction.Up; }
 class Logic { public object Value; public T GetAs<T>() where T:class {return Value as T;} }
-class Grid { public Dictionary<Vector3I,Slim> Blocks=new Dictionary<Vector3I,Slim>(); public Slim GetCubeBlock(Vector3I p){Slim s;return Blocks.TryGetValue(p,out s)?s:null;} }
+class Grid {static long next;public long EntityId=++next; public Dictionary<Vector3I,Slim> Blocks=new Dictionary<Vector3I,Slim>(); public Slim GetCubeBlock(Vector3I p){Slim s;return Blocks.TryGetValue(p,out s)?s:null;} }
 class IMyCubeBlock:IMyEntity {static long next;public long EntityId {get;set;}=++next;public Logic GameLogic {get;set;}=new Logic();public MyModStorageComponent Storage=new MyModStorageComponent();public bool Closed,IsFunctional=true;public Slim SlimBlock=new Slim();public Definition BlockDefinition=new Definition();public Orientation Orientation=new Orientation();public Vector3I Position;public Grid CubeGrid; }
 class IMyFunctionalBlock:IMyCubeBlock {public bool Enabled=true;}
 class IMyTerminalBlock:IMyFunctionalBlock { public bool Access=true;public long OwnerId=1;public bool HasPlayerAccess(long id){return Access;} }
 class IMyBatteryBlock:IMyTerminalBlock {public float CurrentStoredPower,MaxStoredPower,CurrentInput,CurrentOutput;public ChargeMode ChargeMode; public MyResourceSourceComponent SourceComp=new MyResourceSourceComponent();public Sink ResourceSink=new Sink();public void RefreshCustomInfo(){} }
 class IMyJumpDrive:IMyTerminalBlock {public bool Recharge=true;public float CurrentStoredPower,MaxStoredPower=3;public MyJumpDriveStatus Status;}
 class IMyReactor:IMyTerminalBlock {}
-class Reactor {public bool NeedsStorageSupport;}
+class Reactor {public bool NeedsStorageSupport;public IMyReactor Block;}
+static class VentSession {
+ public static List<Reactor> OnGrid(long gridId){
+  var result=new List<Reactor>();
+  foreach(var block in MyAPIGateway.TerminalActionsHelper.Terminal.Items){
+   var reactor=block.GameLogic.GetAs<Reactor>();
+   if(block.CubeGrid.EntityId==gridId && reactor!=null){reactor.Block=block;result.Add(reactor);}
+  }
+  return result;
+ }
+}
 class Sink {public float Max;public void SetMaxRequiredInputByType(int type,float n){Max=n;}public void Update(){} }
 class MyResourceSourceComponent { public float Max;public event Action<int,float,MyResourceSourceComponent> MaxOutputChanged;public float MaxOutputUnlimitedByCapacity(int type){return Max;}public void SetMaxOutputByType(int type,float n){float old=Max;Max=n;if(old!=n && MaxOutputChanged!=null)MaxOutputChanged(type,old,this);} }
 class Terminal {public List<IMyReactor> Items=new List<IMyReactor>();public List<IMyJumpDrive> Drives=new List<IMyJumpDrive>();public void GetBlocksOfType(List<IMyReactor> list,Func<IMyReactor,bool> filter){foreach(var r in Items)if(filter(r))list.Add(r);} public void GetBlocksOfType(List<IMyJumpDrive> list,Func<IMyJumpDrive,bool> filter){foreach(var r in Drives)if(filter(r))list.Add(r);} }
@@ -42,7 +52,7 @@ class EnergyCore {
  const string CoreSubtype="ArcanePower_EnergyCore";const int Electricity=0;
  IMyBatteryBlock block,battery;bool initialized=true,emergencyEnabled=true,emergency,changingLimit;
  float reserve=.1f,outputLimit,inputLimit,stored,capacity,transfer,chargeCeiling;int tick=1;string status;
- List<EnergyCore> cells=new List<EnergyCore>(),previousCells=new List<EnergyCore>();List<IMyReactor> reactors=new List<IMyReactor>();
+ List<EnergyCore> cells=new List<EnergyCore>(),previousCells=new List<EnergyCore>();
  bool IsController {get {return BaseSubtype(block)==CoreSubtype;}}
  IMyTerminalBlock Entity {get {return block;}}
  const int SurgeDuration=300;int stabilizationTier,upkeepTier;float upkeepMW,replicatedStored=float.NaN;double upkeepDebt;

@@ -13,7 +13,13 @@ using VRage.Utils;
 namespace VRage.ModAPI { public interface IMyEntity { bool Closed {get;} Vector3D GetPosition(); } }
 namespace VRage.Game.ModAPI {
  public class IMyModel {}
- public class IMyCubeGrid {public long EntityId=1;}
+ public class IMyCubeGrid {public long EntityId=1;public event Action<IMySlimBlock> OnBlockAdded,OnBlockRemoved;
+  public void Add(string subtype){if(OnBlockAdded!=null)OnBlockAdded(new IMySlimBlock(this,subtype));}}
+ public class IMySlimBlock {
+  public IMyCubeGrid CubeGrid;public Definition BlockDefinition=new Definition();
+  public class Definition {public Definition Id{get{return this;}}public string SubtypeName;}
+  public IMySlimBlock(IMyCubeGrid grid,string subtype){CubeGrid=grid;BlockDefinition.SubtypeName=subtype;}
+ }
  public interface IMyCubeBlock:IMyEntity {IMyCubeGrid CubeGrid{get;}}
  public class IMyPlayer {public ulong SteamUserId;public long IdentityId;public Vector3D Position;public Vector3D GetPosition(){return Position;}}
 }
@@ -26,7 +32,8 @@ namespace VRage.Utils {public class MyLog {public static MyLog Default=new MyLog
 namespace Sandbox.ModAPI {
  public interface IMyTerminalBlock:IMyCubeBlock {bool HasPlayerAccess(long id);}
  public class Block:IMyTerminalBlock {
-  public IMyCubeGrid CubeGrid{get;set;}=new IMyCubeGrid();
+  private IMyCubeGrid grid=new IMyCubeGrid();public event Action<IMyCubeGrid> CubeGridChanged;
+  public IMyCubeGrid CubeGrid{get{return grid;}set{var old=grid;grid=value;if(CubeGridChanged!=null)CubeGridChanged(old);}}
   public long EntityId,Owner=1;public bool Closed{get;set;}public Vector3D Position;
   public float CurrentStoredPower=10,MaxStoredPower=100;
   public bool HasPlayerAccess(long id){return id==Owner;}public Vector3D GetPosition(){return Position;}public void RefreshCustomInfo(){}
@@ -70,12 +77,14 @@ namespace Acceptance {
   static float[] PowerMW={1000,10000,100000};static int[] TileTypes=new int[3];
   public IMyModel restModel,manifoldModel;public bool manifoldReady;public Dictionary<string,Matrix> restPoses=new Dictionary<string,Matrix>();
   public void RequestVent(bool open){Commands++;}public void RequestVentShieldTest(){Commands++;}public void SetSecurityMode(bool enabled){Commands++;}public void RequestThermalMode(ThermalMode mode){Commands++;}
+  public int Invalidations;public void InvalidateVentRoute(){Invalidations++;}public void ReleaseConveyors(){}
   public MotionState Snapshot(){return Motion;}
   // REACTOR_PRODUCTION
  }
  class VentSession {
   internal const ushort Channel=49371;internal static bool ready=true;
   internal static Dictionary<long,Reactor> Reactors=new Dictionary<long,Reactor>();
+  static Dictionary<long,List<Reactor>> reactorsByGrid=new Dictionary<long,List<Reactor>>();
   // VENT_PRODUCTION
  }
  class EnergyCore {
@@ -130,9 +139,30 @@ namespace Acceptance {
    bad=Core(1);bad.Shell[0].Pose=Matrix.CreateScale(1000);Need(!bad.Valid(),"oversized shell transform rejected");
    var energy=new EnergyGameplayState{EntityId=1};Need(Copy(energy).Valid(1),"energy roundtrip");energy.SurgeRate=float.NaN;Need(!energy.Valid(1),"nonfinite surge state rejected");
   }
+  static void GridMembership(){
+   Reset();var a=new Reactor();a.Block.EntityId=501;
+   var b=new Reactor();b.Block.EntityId=502;b.Block.CubeGrid=a.Block.CubeGrid;
+   long original=a.Block.CubeGrid.EntityId;
+   VentSession.Add(a);VentSession.Add(b);
+   Need(VentSession.OnGrid(original).Count==2,"both registered reactors are on the physical grid");
+   int before=b.Invalidations;
+   b.Block.CubeGrid.Add("Armor");Need(b.Invalidations==before,"unrelated construction leaves vent cells cached");
+   b.Block.CubeGrid.Add("ArcanePower_VentOutlet");Need(b.Invalidations==before+1,"vent placement invalidates reactors on the grid");
+   b.Block.CubeGrid=new IMyCubeGrid{EntityId=55};
+   Need(VentSession.OnGrid(original).Count==1 && VentSession.OnGrid(55)[0]==b,"split moves only the affected reactor");
+   b.Block.CubeGrid=a.Block.CubeGrid;
+   Need(VentSession.OnGrid(55)==null && VentSession.OnGrid(original).Count==2,"merge releases the empty grid");
+   VentSession.Remove(a);VentSession.Remove(b);b.Block.CubeGrid=new IMyCubeGrid{EntityId=66};
+   Need(VentSession.OnGrid(original)==null && VentSession.OnGrid(66)==null,"removed reactors release grid entries and event subscriptions");
+  }
   static void Transport(){
    Reset();var target=new Block();var packet=new VentPacket{EntityId=1,State=new MotionState()};
-   int before=MyAPIGateway.Utilities.Serializations;PowerNetwork.Broadcast(49371,packet,target);
+   int before=MyAPIGateway.Utilities.Serializations;int snapshots=0;
+   Func<VentPacket,VentPacket> capture=p=>{snapshots++;return p;};
+   PowerNetwork.Broadcast(49371,new Block{Position=new Vector3D(50000,0,0)},packet,capture);
+   Need(snapshots==0,"unobserved broadcasts skip snapshot construction");
+   PowerNetwork.Broadcast(49371,target,packet,capture);
+   Need(snapshots==1,"observers share one snapshot");
    Need(MyAPIGateway.Multiplayer.Sent.Count==2,"only two nearby clients receive state");Need(MyAPIGateway.Utilities.Serializations==before+1,"fanout serializes once");
    Need(!PowerNetwork.CanRequest(49371,99,1),"unregistered sender rejected");Need(!PowerNetwork.Observe(33,target),"distant snapshot requires access");
    Need(PowerNetwork.CanRequest(49371,11,1),"first nearby request accepted");Need(!PowerNetwork.CanRequest(49371,11,1),"duplicate request throttled");
@@ -166,7 +196,7 @@ namespace Acceptance {
     Need(PowerNetwork.NeedsRemoteRefresh(r.Entity),"loaded distant reactor needs interest renewal");
     MyAPIGateway.Multiplayer.IsServer=true;MyAPIGateway.Session.Player=null;MyAPIGateway.Multiplayer.Sent.Clear();
     receiver.Receive(49371,Raw(new VentPacket{EntityId=7,Command=VentCommand.Sync}),33,false);MyAPIGateway.Utilities.Drain();
-    PowerNetwork.Broadcast(49371,new VentPacket{EntityId=7,State=r.Motion},r.Entity);
+    PowerNetwork.Broadcast(49371,r.Entity,r,VentSession.Snapshot);
     Need(MyAPIGateway.Multiplayer.Sent.FindAll(d=>d.Recipient==33).Count==2,"remote telemetry remains live beyond the original lease lifetime");
    }
    r.reactor.Owner=2;Need(!PowerNetwork.CanObserve(33,r.Entity) && !PowerNetwork.CanObserve(33,pipe),"ownership revocation immediately ends distant telemetry");
@@ -252,6 +282,6 @@ namespace Acceptance {
    MyAPIGateway.Players.All[0].Position=Vector3D.Zero;MyAPIGateway.Session.GameplayFrameCounter++;MyAPIGateway.Multiplayer.Sent.Clear();server.Broadcast();var back=MyAPIGateway.Multiplayer.Sent.Find(d=>d.Recipient==11);
    Need(MyAPIGateway.Utilities.SerializeFromBinary<CoreHazardSnapshot>(back.Bytes).Cores[0].Shell.Count==1,"streaming back supplies geometry again");
   }
-  static void Main(){Contracts();Transport();Commands();RemoteTerminals();Replicas();Hazards();Console.WriteLine("PASS: "+checks+" production multiplayer transport/handler checks; two clients, listen/dedicated roles, remote terminals, authority, relevance, throttling, late join/reconnect/streaming, ordering, validation and final-hazard removal (engine doubles)");}
+  static void Main(){Contracts();GridMembership();Transport();Commands();RemoteTerminals();Replicas();Hazards();Console.WriteLine("PASS: "+checks+" production multiplayer transport/handler checks; two clients, listen/dedicated roles, remote terminals, authority, relevance, throttling, late join/reconnect/streaming, ordering, validation and final-hazard removal (engine doubles)");}
  }
 }

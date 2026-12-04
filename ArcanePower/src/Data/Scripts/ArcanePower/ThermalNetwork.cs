@@ -72,6 +72,20 @@ namespace ArcanePower
         public string Diagnostic;
         public readonly List<ThermalEndpoint> Nodes = new List<ThermalEndpoint>();
         public bool Ready { get { return Diagnostic == null; } }
+
+        // This circuit belongs to one source and is replaced on topology changes.
+        // Active sinks can still change with dispatch and environmental cooling.
+        private HashSet<long> previousSinks;
+        private Dictionary<long, byte[]> directions;
+        internal Dictionary<long, byte[]> FlowTo(long source, HashSet<long> sinks)
+        {
+            if (previousSinks == null || !previousSinks.SetEquals(sinks))
+            {
+                directions = new ThermalNetwork(Nodes).FlowDirections(new HashSet<long> { source }, sinks);
+                previousSinks = new HashSet<long>(sinks);
+            }
+            return directions;
+        }
     }
 
     // Circuit validity belongs to the physical assembly, independently of Start.

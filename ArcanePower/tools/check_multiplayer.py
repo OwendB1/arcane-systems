@@ -33,12 +33,14 @@ def main():
     replacements = {
         'NETWORK': network,
         'REACTOR': '\n'.join(member(f, s) for f, s in [
+            ('Reactor.Motion.cs', 'internal void GridChanged('),
             ('Reactor.Motion.cs', 'internal static bool Valid('),
             ('Reactor.Tiles.cs', 'private static bool ValidTileGrades('),
             ('Reactor.Thermal.cs', 'internal bool ManifoldRigReady'),
             ('Reactor.Motion.cs', 'internal void ReceiveState(')]),
         'VENT': '\n'.join(member('VentSession.cs', s) for s in [
-            'internal static void SendCommand(', 'private static void Apply(', 'private void Receive(']),
+            'private static void VentBlockChanged(', 'internal static List<Reactor> OnGrid(', 'internal static void Move(',
+            'internal static void Add(', 'internal static void Remove(', 'private static VentPacket Snapshot(', 'internal static void SendCommand(', 'private static void Apply(', 'private void Receive(']),
         'ENERGY_CORE': '\n'.join(member(f, s) for f, s in [
             ('EnergyCore.Gameplay.cs', 'internal void ReceiveGameplay('),
             ('EnergyCore.Replication.cs', 'internal bool CanReceiveBank('),

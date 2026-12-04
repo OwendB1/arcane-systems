@@ -247,11 +247,15 @@ namespace ArcanePower
             }
         }
 
+        private ThermalUnit unit;
         internal ThermalUnit Unit()
         {
             UpdateEnvironment();
-            return new ThermalUnit { Id = Entity.EntityId, Kind = Spec.Kind, Grade = Spec.Grade,
-                RatingMW = Spec.RatingMW, CoolingMW = Healthy ? coolingMW : 0 };
+            double available = Healthy ? coolingMW : 0;
+            if (unit == null || unit.CoolingMW != available)
+                unit = new ThermalUnit { Id = Entity.EntityId, Kind = Spec.Kind, Grade = Spec.Grade,
+                    RatingMW = Spec.RatingMW, CoolingMW = available };
+            return unit;
         }
 
         private void UpdateEnvironment()
@@ -260,7 +264,10 @@ namespace ArcanePower
             if ((Spec.Kind == ThermalKind.AirCooler || Spec.Kind == ThermalKind.Radiator
                 || Spec.Kind == ThermalKind.HullRadiator) && now - environmentAt >= 60)
             {
-                environmentAt = now;
+                int phase = (int)(Block.EntityId & 0x7fff) % 60;
+                // First use and repairs sample immediately. Align later samples
+                // to this block's frame so a plant's raycasts do not recur together.
+                environmentAt = now - (now % 60 + 60 - phase) % 60;
                 var planet = MyGamePruningStructure.GetClosestPlanet(Entity.GetPosition());
                 double density = planet == null ? 0 : planet.GetAirDensity(Entity.GetPosition());
                 airDensity = ThermalMath.Clamp(density, 0, 1);

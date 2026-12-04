@@ -24,8 +24,10 @@ namespace ArcanePower
         // one keyframe plus a capture interval plus margin.
         private const int FlowKeyframeTicks = 120, FlowFreshTicks = 210;
         private static readonly string[] FlowMaterials = { "ThermalHot", "ThermalCold" };
+        private readonly List<FlowView> sendViews = new List<FlowView>();
         private readonly List<long> closedFlows = new List<long>();
         private readonly List<ThermalFlowState> flowBatch = new List<ThermalFlowState>(64);
+        private readonly HashSet<long> flowSinks = new HashSet<long>();
         private bool captureFlow;
         private int flowReceivedAt;
         private readonly Dictionary<long, FlowView> flows = new Dictionary<long, FlowView>();
@@ -107,23 +109,23 @@ namespace ArcanePower
         // views); a single recipient (resync request) always gets every view.
         private void SendFlow(ulong recipient, bool full = true)
         {
-            if (recipient == 0)
-            {
-                foreach (var player in PowerNetwork.RemotePlayers) SendFlow(player.SteamUserId, player.GetPosition(), full);
-                foreach (var view in flows.Values)
-                    if (full || view.Dirty) { view.Sent = view.State; view.Dirty = false; }
-                return;
-            }
+            sendViews.Clear();
+            foreach (var view in flows.Values)
+                if (full || view.Dirty) sendViews.Add(view);
+            if (sendViews.Count == 0) return;
             foreach (var player in PowerNetwork.RemotePlayers)
-                if (player.SteamUserId == recipient) { SendFlow(recipient, player.GetPosition(), true); return; }
+                if (recipient == 0 || player.SteamUserId == recipient)
+                    SendFlow(player.SteamUserId, player.GetPosition());
+            if (recipient == 0)
+                foreach (var view in sendViews) { view.Sent = view.State; view.Dirty = false; }
+            sendViews.Clear();
         }
 
-        private void SendFlow(ulong recipient, Vector3D viewer, bool full)
+        private void SendFlow(ulong recipient, Vector3D viewer)
         {
             flowBatch.Clear();
-            foreach (var view in flows.Values)
+            foreach (var view in sendViews)
             {
-                if (!full && !view.Dirty) continue;
                 if (!PowerNetwork.CanObserve(recipient, viewer, view.Entity)) continue;
                 flowBatch.Add(view.State);
                 if (flowBatch.Count == 64) { SendFlowBatch(flowBatch.ToArray(), recipient); flowBatch.Clear(); }
@@ -170,20 +172,18 @@ namespace ArcanePower
             view.State.Internal = true;
             view.State.Mode = view.State.Rate > 0 ? ThermalFlowMode.Pumping : ThermalFlowMode.Ready;
         }
-        private void CapturePlantFlow(Reactor source, ThermalNetwork network, List<ThermalEndpoint> endpoints,
+        private void CapturePlantFlow(Reactor source, ThermalConnections circuit,
             List<ThermalBlock> bank, ThermalPlan plan, double load)
         {
             if (!captureFlow) return;
-            var trains = new HashSet<long>();
-            var coolers = new HashSet<long>();
-            foreach (var train in plan.Trains) trains.Add(train.Id);
-            foreach (var block in bank) if (block.Unit().CoolingMW > 0) coolers.Add(block.Entity.EntityId);
+            flowSinks.Clear();
+            foreach (var train in plan.Trains) flowSinks.Add(train.Id);
+            foreach (var block in bank) if (block.IsCooling && block.Unit().CoolingMW > 0) flowSinks.Add(block.Entity.EntityId);
             // One supply/return pair reaches every dispatched terminal branch.
             // H flows from the reactor to active machines; C follows it back.
-            trains.UnionWith(coolers);
-            var oriented = network.FlowDirections(new HashSet<long> { source.Id }, trains);
+            var oriented = circuit.FlowTo(source.Id, flowSinks);
             double heat = ThermalMath.Clamp(load, 0, 1) * ThermalMath.Span(source.ThermalHotC, 45, 2200);
-            foreach (var endpoint in endpoints)
+            foreach (var endpoint in circuit.Nodes)
             {
                 byte[] ports; FlowView view;
                 if (!flows.TryGetValue(endpoint.Id, out view)) continue;

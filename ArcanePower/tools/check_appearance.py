@@ -101,6 +101,8 @@ namespace ArcanePower {
 }
 static class CoreHazards { public static float EjectedCountdown(long id,out int count){count=0;return 0;} }
 class Reactor {
+ double StockOf(string type){return reactor.GetInventory().GetItemAmount(type);}
+ bool VisualDue {get{return !MyAPIGateway.Utilities.IsDedicated;}}
  public MyEntity Entity;
  MotionState Motion=new MotionState(); bool receivedState=true,thermalRestoreFault,thermalStartRequested;
  ThermalForecast heatForecast;

@@ -10,12 +10,19 @@ namespace ArcanePower
         private readonly Dictionary<long, List<ThermalEndpoint>> rotarySnapshots = new Dictionary<long, List<ThermalEndpoint>>();
         private readonly List<ThermalBlock> circuitMachines = new List<ThermalBlock>();
 
-        private void AdvanceLoops(Reactor source, List<Reactor> sources, HashSet<long> claimed)
+        private readonly List<Reactor> nearbySources = new List<Reactor>();
+        private readonly List<ThermalEndpoint> circuitInputs = new List<ThermalEndpoint>();
+        private readonly List<ThermalBlock> bank = new List<ThermalBlock>();
+        private readonly List<ThermalUnit> units = new List<ThermalUnit>();
+
+        private void AdvanceLoops(Reactor source, HashSet<long> claimed)
         {
             var state = source.Motion.Thermal;
             if (state.Faulted) source.StopForLoopLoss();
             bool running = source.ThermalCanRun;
-            var endpoints = new List<ThermalEndpoint> { source.ThermalEndpoint() };
+            var endpoints = circuitInputs;
+            endpoints.Clear();
+            endpoints.Add(source.ThermalEndpoint());
             long owner = source.Block.OwnerId;
             List<ThermalEndpoint> rotary;
             if (!rotarySnapshots.TryGetValue(owner, out rotary))
@@ -24,16 +31,20 @@ namespace ArcanePower
             // Only machines on the connected grids, in the same entity-id order
             // as a scan of every machine in the world.
             circuitMachines.Clear();
+            nearbySources.Clear();
             foreach (long grid in grids)
             {
+                var reactors = VentSession.OnGrid(grid);
+                if (reactors != null) nearbySources.AddRange(reactors);
                 List<ThermalBlock> local;
                 if (machinesByGrid.TryGetValue(grid, out local)) circuitMachines.AddRange(local);
             }
             if (grids.Count > 1) circuitMachines.Sort(ById);
             foreach (var machine in circuitMachines)
                 if (!machine.Block.Closed) endpoints.Add(machine.Endpoint(owner));
-            foreach (var other in sources)
-                if (other != source && other.ThermalInitialized && grids.Contains(other.Block.CubeGrid.EntityId))
+            nearbySources.Sort((a, b) => a.Id.CompareTo(b.Id));
+            foreach (var other in nearbySources)
+                if (other != source && other.ThermalInitialized)
                     endpoints.Add(other.ThermalEndpoint());
             foreach (var joint in rotary)
                 if (grids.Contains(joint.GridId)) endpoints.Add(joint);
@@ -71,30 +82,32 @@ namespace ArcanePower
                 loop.NetMW = loop.CoolingMW = loop.PotentialCoolingMW = 0;
                 loop.Connected = circuit.Ready;
                 loop.Diagnostic = circuit.Diagnostic ?? "Circuit ready";
-                var bank = new List<ThermalBlock>();
-                var units = new List<ThermalUnit>();
+                if (!loop.Connected) continue;
+                bank.Clear();
+                units.Clear();
                 ThermalBlock host = null;
-                if (loop.Connected)
-                    foreach (var endpoint in circuit.Nodes)
-                    {
-                        ThermalBlock machine;
-                        if (!Blocks.TryGetValue(endpoint.Id, out machine)) continue;
-                        if (claimed.Contains(endpoint.Id))
-                        { loop.Connected = false; loop.Diagnostic = "Circuit machinery is allocated to another source"; break; }
-                        if (machine.Fault != null)
-                        { loop.Connected = false; loop.Diagnostic = machine.Spec.Kind + " fault: " + machine.Fault; break; }
-                        foreach (var panel in machine.RadiatorPanels)
-                            if (panel.Fault != null)
-                            { loop.Connected = false; loop.Diagnostic = "Radiator panel fault: " + panel.Fault; break; }
-                        if (!loop.Connected) break;
-                        bank.Add(machine); units.Add(machine.Unit());
-                        foreach (var panel in machine.RadiatorPanels) units.Add(panel.Unit());
-                        if (machine.Spec.Kind == ThermalKind.Train) host = machine;
-                    }
-                var plan = ThermalMath.Dispatch(allocation, source.ThermalHotC, units);
-                if (!loop.Connected || host == null || plan.AcceptedMW <= 0)
+                foreach (var endpoint in circuit.Nodes)
                 {
-                    if (loop.Connected) loop.Diagnostic = plan.Limit;
+                    ThermalBlock machine;
+                    if (!Blocks.TryGetValue(endpoint.Id, out machine)) continue;
+                    if (claimed.Contains(endpoint.Id))
+                    { loop.Connected = false; loop.Diagnostic = "Circuit machinery is allocated to another source"; break; }
+                    if (machine.Fault != null)
+                    { loop.Connected = false; loop.Diagnostic = machine.Spec.Kind + " fault: " + machine.Fault; break; }
+                    foreach (var panel in machine.RadiatorPanels)
+                        if (panel.Fault != null)
+                        { loop.Connected = false; loop.Diagnostic = "Radiator panel fault: " + panel.Fault; break; }
+                    if (!loop.Connected) break;
+                    bank.Add(machine);
+                    if (machine.Spec.Kind != ThermalKind.Pipe) units.Add(machine.Unit());
+                    foreach (var panel in machine.RadiatorPanels) units.Add(panel.Unit());
+                    if (machine.Spec.Kind == ThermalKind.Train) host = machine;
+                }
+                if (!loop.Connected) continue;
+                var plan = ThermalMath.Dispatch(allocation, source.ThermalHotC, units);
+                if (host == null || plan.AcceptedMW <= 0)
+                {
+                    loop.Diagnostic = plan.Limit;
                     loop.Connected = false;
                     continue;
                 }
@@ -147,7 +160,7 @@ namespace ArcanePower
                     host.OutputGrantMW = host.OutputGrant == null ? 0 : host.OutputGrant.MaximumMW;
                 }
                 if (captureFlow)
-                    CapturePlantFlow(source, new ThermalNetwork(circuit.Nodes), circuit.Nodes, bank, plan, Math.Max(host.RotorLoad, rejected > .001 ? .1 : 0));
+                    CapturePlantFlow(source, circuit, bank, plan, Math.Max(host.RotorLoad, rejected > .001 ? .1 : 0));
             }
             // Checked, sealed circuits open even while cold or off.
             CaptureIsolation(network, endpoints, ThermalLoops.OpenValves(state));

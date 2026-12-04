@@ -24,8 +24,9 @@ namespace ArcanePower
 
         private static void LinkRadiators()
         {
-            foreach (var block in Blocks.Values) block.RadiatorBase = null;
-            foreach (var root in Blocks.Values)
+            foreach (var block in activeMachines)
+                if (block.Spec.Kind == ThermalKind.RadiatorPanel) block.RadiatorBase = null;
+            foreach (var root in activeMachines)
             {
                 if (root.Spec.Kind != ThermalKind.Radiator) continue;
                 int previous = root.RadiatorPanels.Count;

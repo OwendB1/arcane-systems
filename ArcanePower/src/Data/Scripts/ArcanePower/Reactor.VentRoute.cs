@@ -9,6 +9,8 @@ namespace ArcanePower
 {
     public sealed partial class Reactor
     {
+        private readonly List<IMySlimBlock> ventCells = new List<IMySlimBlock>(16);
+        internal void InvalidateVentRoute() { ventCells.Clear(); }
         private MyEntity ventOutlet;
         private readonly Dictionary<string, Matrix> outletRest = new Dictionary<string, Matrix>();
 
@@ -33,7 +35,7 @@ namespace ArcanePower
             }
             IMyCubeBlock outlet;
             int ducts;
-            if (!FindVentOutlet(reactor, out outlet, out ducts)) return;
+            if (!FindVentOutlet(reactor, out outlet, out ducts, ventCells)) return;
             if (committed && Motion.VentDucts > 0 && ducts != Motion.VentDucts) return;
             float travel = System.Math.Max(18, (ducts + 4) * 2.5f);
             // Preserve the trajectory of older saves without a stored duct count.
@@ -45,7 +47,7 @@ namespace ArcanePower
         }
 
         // One physical route contract for the startup interlock and vent lamps.
-        internal static bool FindVentOutlet(IMyCubeBlock source, out IMyCubeBlock outlet, out int ducts)
+        internal static bool FindVentOutlet(IMyCubeBlock source, out IMyCubeBlock outlet, out int ducts, List<IMySlimBlock> cells = null)
         {
             outlet = null;
             ducts = 0;
@@ -53,7 +55,15 @@ namespace ArcanePower
             for (int i = 0; i < 16; i++)
             {
                 Vector3I position = source.Position + up * (2 + i);
-                var slim = source.CubeGrid.GetCubeBlock(position);
+                // Grid edits invalidate cell membership. Keep reading integrity
+                // and functional state live, including mid-ejection damage.
+                IMySlimBlock slim;
+                if (cells != null && i < cells.Count) slim = cells[i];
+                else
+                {
+                    slim = source.CubeGrid.GetCubeBlock(position);
+                    if (cells != null) cells.Add(slim);
+                }
                 var block = slim == null ? null : slim.FatBlock;
                 string subtype = block == null ? "" : block.BlockDefinition.SubtypeName;
                 if (subtype != "ArcanePower_VentDuct" && subtype != "ArcanePower_VentOutlet") return false;

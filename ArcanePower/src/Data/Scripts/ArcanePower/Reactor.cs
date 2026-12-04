@@ -178,6 +178,9 @@ namespace ArcanePower
         private void UpdateAppearance()
         {
             if (MyAPIGateway.Utilities.IsDedicated) return;
+            pulseTick = (pulseTick + 1) % 120;
+            appearanceRefresh--;
+            if (!VisualDue) return;
             MyEntity entity = (MyEntity)Entity;
             MyEntitySubpart first;
             entity.Subparts.TryGetValue("Ring1", out first);
@@ -186,7 +189,6 @@ namespace ArcanePower
             bool incomplete = Motion.Status == ReactorStatus.Incomplete || venting || Motion.Critical || thermalWarning;
             bool precharging = Precharging;
             bool charging = precharging && PrechargeMW > .000001;
-            pulseTick = (pulseTick + 1) % 120;
             // Subparts can exist before their render objects are ready on world
             // load. Retry once per second even when the entity/state is unchanged;
             // this also restores colours after a later render-object recreation.
@@ -203,7 +205,7 @@ namespace ArcanePower
             else if (charging)
                 intensity *= pulseTick % 60 < 30 ? 1f : 0f;
             if (incomplete || precharging || previousPrecharging != precharging || previousThermalWarning != thermalWarning || previousRing != first
-                || previousFuelTier != Motion.FuelTier || previousStatus != Motion.Status || --appearanceRefresh <= 0)
+                || previousFuelTier != Motion.FuelTier || previousStatus != Motion.Status || appearanceRefresh <= 0)
             {
                 appearanceRefresh = 60;
                 previousRing = first;

@@ -38,10 +38,9 @@ namespace ArcanePower
         {
             if (!MyAPIGateway.Multiplayer.IsServer)
                 return Motion.Telemetry == null ? new int[3] : (int[])Motion.Telemetry.TileQuartets.Clone();
-            var inventory = reactor.GetInventory();
             var stock = new int[TileTypes.Length];
             for (int grade = 0; grade < stock.Length; grade++)
-                stock[grade] = (int)((double)inventory.GetItemAmount(TileTypes[grade]) / 4);
+                stock[grade] = (int)((double)StockOf(TileTypes[grade]) / 4);
             return stock;
         }
 
@@ -209,8 +208,8 @@ namespace ArcanePower
             for (int grade = TileTypes.Length - 1; grade >= 0; grade--)
             {
                 MyItemType type = TileTypes[grade];
-                MyFixedPoint wanted = (MyFixedPoint)80 - inventory.GetItemAmount(type);
-                if (wanted <= 0 || !source.CanTransferItemTo(inventory, type)) continue;
+                MyFixedPoint wanted = (MyFixedPoint)80 - StockOf(type);
+                if (wanted <= 0 || source.GetItemAmount(type) <= 0 || !source.CanTransferItemTo(inventory, type)) continue;
                 transferItems.Clear();
                 source.GetItems(transferItems, item => item.Type == type);
                 foreach (var item in transferItems)

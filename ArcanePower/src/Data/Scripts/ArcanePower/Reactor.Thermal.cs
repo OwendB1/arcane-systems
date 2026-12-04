@@ -191,7 +191,7 @@ namespace ArcanePower
                 if (Motion.Thermal.Requested != ThermalMode.Brayton || HasAdvancedController())
                     Motion.Thermal.AdvanceManifolds(ThermalCold, ThermalManifoldPower, ManifoldRigReady, 1.0 / 60);
             }
-            if (!MyAPIGateway.Utilities.IsDedicated && ManifoldRigReady)
+            if (VisualDue && ManifoldRigReady)
                 for (int bay = 0; bay < 4; bay++)
                     foreach (string part in ThermalManifolds.Parts)
                         Part(ThermalManifolds.Name(bay, part), ThermalManifolds.Pose(bay, part, Motion.Thermal.Deployment));
@@ -267,7 +267,7 @@ namespace ArcanePower
             if (!MyAPIGateway.Session.CreativeMode)
             {
                 double energyPerUnit = ThermalHeatMW * FuelFullLoadMinutes * 60 * FuelEfficiency;
-                double stock = (double)reactor.GetInventory().GetItemAmount(VRage.Game.ModAPI.Ingame.MyItemType.MakeIngot(Fuels[Motion.FuelTier - 1]));
+                double stock = (double)StockOf(VRage.Game.ModAPI.Ingame.MyItemType.MakeIngot(Fuels[Motion.FuelTier - 1]));
                 availableFuelMJ = Math.Max(0, (stock - Motion.FuelDebt) * energyPerUnit - state.FuelHeatMJ);
             }
             double admitted = ThermalMath.AdmitHeat(state.Store, ThermalHeatMW / 60,
@@ -279,7 +279,7 @@ namespace ArcanePower
         {
             if (!IsLive || nativeReactor == null || Motion.Thermal == null) return;
             var state = Motion.Thermal;
-            double limit = ThermalCanRun && state.Mode == ThermalMode.Standalone && standaloneGrant != null
+            double limit = state.Mode == ThermalMode.Standalone && standaloneGrant != null && ThermalCanRun
                 ? standaloneGrant.MaximumMW : 0;
             nativeReactor.Capacity = (float)(limit / 216000);
         }

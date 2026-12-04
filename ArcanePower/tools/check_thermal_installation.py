@@ -60,6 +60,7 @@ class ThermalBlock {
 }
 class Check {
  static Dictionary<long,ThermalBlock> Blocks=new Dictionary<long,ThermalBlock>();
+ static IEnumerable<ThermalBlock> activeMachines {get{return Blocks.Values;}}
  static int checks;
  static void Need(bool ok,string message){checks++;if(!ok)throw new Exception(message);}
  // LINKER

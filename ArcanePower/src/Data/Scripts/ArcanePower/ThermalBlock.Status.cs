@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Text;
 using ProtoBuf;
+using Sandbox.ModAPI;
 
 namespace ArcanePower
 {
@@ -62,7 +63,7 @@ namespace ArcanePower
             double rating = Spec.CoolingMW;
             foreach (var panel in RadiatorPanels) rating += panel.Spec.CoolingMW;
             var radiator = Store.Radiator;
-            coolingState = new ThermalCoolingState {
+            return new ThermalCoolingState {
                 EntityId = Block.EntityId, Sequence = ++coolingSequence, RatedMW = rating,
                 PotentialMW = intact ? (extension ? PanelCoolingMW : coolingMW) : 0,
                 AvailableMW = available ? (extension ? PanelCoolingMW : coolingMW) : 0,
@@ -80,7 +81,6 @@ namespace ArcanePower
                 Connected = extension && RadiatorBase != null ? RadiatorBase.CoolingConnected : CoolingConnected,
                 Powered = extension && RadiatorBase != null ? RadiatorBase.CoolingPowered : CoolingPowered
             };
-            return coolingState;
         }
 
         internal void ReceiveCooling(ThermalCoolingState state)
@@ -97,7 +97,7 @@ namespace ArcanePower
             bool hull = Spec.Kind == ThermalKind.HullRadiator;
             bool extension = Spec.Kind == ThermalKind.RadiatorPanel;
             info.Append("\nARCANE POWER / ").AppendLine(air ? "ATMOSPHERIC COOLER" : hull ? "HULL RADIATOR" : extension ? "RADIATOR PANEL" : "SPACE RADIATOR");
-            var state = coolingState;
+            var state = MyAPIGateway.Multiplayer.IsServer ? CaptureCooling() : coolingState;
             if (state == null) { info.AppendLine("Waiting for cooling readings"); return; }
             info.AppendLine(state.Fault != null ? "ISOLATED / " + state.Fault
                 : !Block.IsFunctional || Block.SlimBlock.BuildLevelRatio < 1 ? "FINISH WELDING / REPAIR"

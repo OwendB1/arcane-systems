@@ -55,6 +55,7 @@ static class MyAPIGateway {public static class Multiplayer {public static bool I
  public static void GetInstances(List<VRage.ModAPI.IMyVoxelBase> planets,Func<VRage.ModAPI.IMyVoxelBase,bool> filter){}
 }}}
 class ThermalBlock {
+ ThermalUnit unit;
  internal EngineBlock Block=new EngineBlock();internal MyEntity Entity {get{return Block;}}
  internal ThermalModel Spec;internal ThermalStore Store=new ThermalStore();internal int CircuitRevision;
  internal ThermalBlock RadiatorBase;internal List<ThermalBlock> RadiatorPanels=new List<ThermalBlock>();
@@ -74,8 +75,14 @@ class ThermalBlock {
 }
 class ThermalSession {
  internal static Dictionary<long,ThermalBlock> Blocks=new Dictionary<long,ThermalBlock>();
+ internal static List<ThermalBlock> activeMachines = new List<ThermalBlock>();
+ internal readonly Dictionary<long,List<ThermalBlock>> machinesByGrid = new Dictionary<long,List<ThermalBlock>>();
+ readonly List<List<ThermalBlock>> gridListPool = new List<List<ThermalBlock>>();
+ static readonly Comparison<ThermalBlock> ById = (a,b) => a.Entity.EntityId.CompareTo(b.Entity.EntityId);
+ internal static bool machinesChanged = true;
+ // INDEX
  // LINK
- internal static void Relink(){LinkRadiators();}
+ internal static void Relink(){machinesChanged=true;new ThermalSession().IndexMachines(true);LinkRadiators();}
 }
 class Checks {
  static int count;
@@ -131,6 +138,17 @@ class Checks {
   layout.RemoveAt(3);loop.Connected=new ThermalNetwork(layout).Loops(layout[0])[0].Ready;
   Need(ThermalLoops.OpenValves(state)==2,"block removal closes affected valve only");
 
+  var index=new ThermalSession();
+  var pipe=Cooler(ThermalKind.Pipe,50);var train=Cooler(ThermalKind.Train,40);
+  ThermalSession.Blocks[50]=pipe;ThermalSession.Blocks[40]=train;
+  index.IndexMachines(true);
+  Need(index.machinesByGrid[1][0]==train && index.machinesByGrid[1][1]==pipe,"grid topology includes pipes in entity order");
+  Need(ThermalSession.activeMachines.Count==1 && ThermalSession.activeMachines[0]==train,"pipe excluded from telemetry and active machine updates");
+  var unchanged=index.machinesByGrid[1].GetEnumerator();index.IndexMachines(true);
+  Need(unchanged.MoveNext(),"unchanged ticks do not mutate the index");
+  var oldGrid=train.Block.CubeGrid;train.Block.CubeGrid=new Grid{EntityId=2};ThermalSession.MachineGridChanged(oldGrid);
+  index.IndexMachines(true);Need(index.machinesByGrid[1].Count==1 && index.machinesByGrid[2][0]==train,"grid change moves the machine before dispatch");
+  ThermalSession.Blocks.Clear();
   var root=Cooler(ThermalKind.Radiator,10);ThermalSession.Blocks[root.Block.EntityId]=root;
   var panels=new List<ThermalBlock>();
   for(int i=0;i<3;i++){
@@ -171,6 +189,9 @@ def main():
     members += [('ThermalBlock.Radiator.cs', signature) for signature in (
         'internal bool RadiatorBreached', 'private double RadiatorCooling(')]
     code = fixture.replace('// BLOCK', '\n'.join(member(*pair) for pair in members))
+    index = ''.join(member('ThermalSession.cs', signature) for signature in (
+        'private static bool HasTelemetry(', 'private static void MachineGridChanged(', 'private void IndexMachines('))
+    code = code.replace('// INDEX', index.replace('VRage.Game.ModAPI.IMyCubeGrid', 'Grid').replace('private ', 'internal '))
     code = code.replace('// LINK', member('ThermalSession.Radiators.cs', 'private static void LinkRadiators('))
     output = ROOT/'bin/Debug/net48'
     with tempfile.TemporaryDirectory(prefix='arcane-cooling-integrity-') as directory:

@@ -10,8 +10,8 @@ namespace ArcanePower
         private readonly double[,] samples = new double[Window, 6];
         private readonly double[] sums = new double[6];
         private readonly double[] cooling = new double[5];
-        private readonly double[] energy = new double[5];
-        private readonly double[] production = new double[5];
+        private readonly HeatTarget[] targets = new HeatTarget[ThermalLoops.Count + 2];
+        private int targetCount;
         private int cursor, forecastTick, riskTicks, safeTicks, previousConnections = -1;
         private bool previousGenerating, previousRunaway;
         public double PeakHeat, OverheatSeconds = -1, MeltdownSeconds = -1;
@@ -58,9 +58,12 @@ namespace ArcanePower
             if (forecastTick-- <= 0)
             {
                 forecastTick = 14;
-                Predict(heat, runaway ? operatingTarget : generating ? sums[5] / Window : 0,
-                    runaway, state, ratingMW, generating);
-                CooldownSeconds = !generating && !runaway ? PredictCooldown(heat, state, ratingMW) : -1;
+                double target = runaway ? operatingTarget : generating ? sums[5] / Window : 0;
+                var forecast = Project(heat, target, runaway, state, ratingMW, generating, false);
+                PeakHeat = forecast.Peak; Circuit = forecast.Circuit;
+                MeltdownSeconds = forecast.Critical; OverheatSeconds = forecast.Overheat;
+                CooldownSeconds = !generating && !runaway
+                    ? Project(heat, 0, false, state, ratingMW, false, true).Cooldown : -1;
             }
             bool risk = PeakHeat > Math.Max(1, heat) + .001;
             if (runaway || (risk && MeltdownSeconds >= 0))
@@ -71,102 +74,206 @@ namespace ArcanePower
             { riskTicks = 0; safeTicks = Math.Min(300, safeTicks + 1); if (safeTicks == 300) Warning = false; }
         }
 
-        private void Predict(double heat, double operatingTarget, bool runaway,
-            ThermalReactorState state, double ratingMW, bool generating)
+        // Time is measured in reporting intervals with midpoint targets at
+        // 0.5, 1.5, etc. A store has a fixed net rate until the housing's
+        // shared passive drain reaches it. The operating target also supplies the
+        // zero floor, so an exhausted store can be extended below zero.
+        private struct HeatTarget
         {
-            PeakHeat = heat;
-            OverheatSeconds = heat > 1.001 ? 0 : -1;
-            MeltdownSeconds = heat >= 1.25 ? 0 : -1;
-            Circuit = 0;
-            double credit = state == null ? 0 : state.Store.HotMJ;
-            for (int i = 0; i < energy.Length; i++)
+            internal double Initial, Rate, DrainFrom, DrainRate;
+            internal int Circuit;
+            internal double At(double time)
+            { return Initial + Rate * time - DrainRate * Math.Max(0, time - DrainFrom); }
+            internal double Slope(double time) { return time < DrainFrom ? Rate : Rate - DrainRate; }
+        }
+
+        // Active cooling is applied before the shared passive budget on each
+        // half interval. Pass unused capacity from the final half interval on to
+        // the next store, in housing / paid credit / circuit order.
+        private static double NextDrainStart(double energy, double active, double passive, double start, int horizon)
+        {
+            if (start >= horizon || energy <= active * start) return start;
+            double end = Math.Ceiling(start + (energy - active * start) / (active + passive));
+            if (end > horizon) return horizon;
+            double before = Math.Max(0, energy - active * (end - 1) - passive * Math.Max(0, end - 1 - start));
+            double available = passive * Math.Min(1, end - start);
+            double unused = Math.Max(0, available - Math.Max(0, before - active));
+            return end - unused / passive;
+        }
+
+        private bool PrepareTargets(double heat, double operating, bool runaway, ThermalReactorState state,
+            double rating, bool generating, double seconds, int steps)
+        {
+            targets[0] = new HeatTarget { Initial = Math.Max(0, operating) };
+            targetCount = 1;
+            bool canRise = runaway || operating > heat;
+            double passive = !generating && state != null && state.Mode == ThermalMode.Brayton ? rating * .02 : 0;
+            double start = 0, half = seconds * .5;
+            for (int i = 0; i < cooling.Length; i++)
             {
-                energy[i] = state == null ? 0 : i == 0 ? state.Store.WasteMJ : state.Loops[i - 1].ExcessMJ;
+                double energy = state == null ? 0 : i == 0 ? state.Store.WasteMJ : state.Loops[i - 1].ExcessMJ;
                 bool connected = i == 0 || state == null || state.Loops[i - 1].Connected;
-                production[i] = generating && connected ? Math.Max(0, sums[i] / Window) : 0;
+                double net = (generating && connected ? Math.Max(0, sums[i] / Window) : 0) - cooling[i];
+                double scale = rating * (i == 0 ? 2 : .5);
+                if (energy > 0 || net > 0)
+                {
+                    targets[targetCount++] = new HeatTarget { Initial = energy / scale, Rate = net * seconds / scale,
+                        DrainFrom = start * .5, DrainRate = passive * seconds / scale, Circuit = i };
+                    if (energy / scale > heat || net > 0) canRise = true;
+                }
+                if (passive > 0)
+                {
+                    start = NextDrainStart(energy, cooling[i] * half, passive * half, start, 2 * steps);
+                    if (i == 0) start = NextDrainStart(state.Store.HotMJ, 0, passive * half, start, 2 * steps);
+                }
             }
-            // Midpoint integration uses the live thermal response and actual
-            // cooling capacity. Unused cooling cannot create negative heat or
-            // offset another circuit's deficit. Paid fuel credit is not waste.
+            return canRise;
+        }
+
+        // Find the upper envelope of the operating target and the five stores.
+        // On this interval its driver, slope and cap stay the same. Split at
+        // equality so the original first-circuit tie rule still applies.
+        private int TargetInterval(double at, int remaining, out double target, out double slope, out int circuit)
+        {
             int driver = 0;
-            for (int step = 1; step <= 600; step++)
+            target = targets[0].Initial;
+            for (int i = 1; i < targetCount; i++)
             {
-                AdvanceWaste(state, ratingMW, generating, ref credit);
-                double target = operatingTarget;
-                int hottest = 0;
-                for (int i = 0; i < energy.Length; i++)
+                double value = targets[i].At(at);
+                if (value > target) { target = value; driver = i; }
+                if (targets[i].DrainFrom > at)
+                    remaining = BeforeChange(remaining, targets[i].DrainFrom - at);
+            }
+            slope = targets[driver].Slope(at);
+            circuit = targets[driver].Circuit;
+            for (int i = 0; i < targetCount; i++)
+            {
+                double gain = targets[i].Slope(at) - slope;
+                if (gain > 0) remaining = BeforeChange(remaining, (target - targets[i].At(at)) / gain);
+            }
+            if (target > 4 || (target == 4 && slope >= 0))
+            {
+                if (slope < 0) remaining = BeforeChange(remaining, (4 - target) / slope);
+                target = 4; slope = 0;
+            }
+            else if (slope > 0) remaining = BeforeChange(remaining, (4 - target) / slope);
+            return remaining;
+        }
+
+        private static int BeforeChange(int remaining, double offset)
+        { return offset < remaining ? Math.Max(1, (int)Math.Ceiling(offset)) : remaining; }
+
+        // Closed form of H[n] = q H[n-1] + (1-q) (target + (n-1) slope).
+        // On a linear target the gap changes sign at most once. Split there
+        // because the mod uses distinct heating and cooling response times.
+        private struct HeatCurve
+        {
+            internal double Heat, Target, Slope, Decay;
+            internal double At(int n)
+            {
+                if (n == 1) return Heat + (Target - Heat) * (1 - Decay);
+                double change = 1 - Math.Pow(Decay, n);
+                return ThermalMath.Clamp(Heat + (Target - Heat) * change + Slope * (n - change / (1 - Decay)), 0, 4);
+            }
+            internal int MonotoneCount(int count)
+            {
+                double gap = Target - Heat;
+                if (gap * Slope >= 0) return count;
+                double turn = -Math.Log(1 - (1 - Decay) * gap / Slope) / Math.Log(Decay);
+                return BeforeChange(count, turn);
+            }
+            // Search values of the equation only after its endpoints bracket
+            // a threshold. Return the first reporting interval that crosses it.
+            internal int Crossing(int count, double threshold, bool rising, bool inclusive)
+            {
+                int lo = 1, hi = count;
+                while (lo < hi)
                 {
-                    double level = energy[i] / (ratingMW * (i == 0 ? 2 : .5));
-                    if (level > target) { target = level; hottest = i; }
+                    int mid = lo + (hi - lo) / 2;
+                    double value = At(mid);
+                    if (rising ? value > threshold || (inclusive && value == threshold) : value <= threshold) hi = mid;
+                    else lo = mid + 1;
                 }
-                bool critical = heat >= 1.25;
-                if (critical) target = 4;
-                target = ThermalMath.Clamp(target, 0, 4);
-                double response = ThermalMath.CoreHeatResponse(heat, target, runaway || critical);
-                heat = ThermalMath.Clamp(heat + (target - heat) * (1 - Math.Pow(1 - 1 / response, 6)), 0, 4);
-                if (!critical) driver = hottest;
-                if (heat > PeakHeat) { PeakHeat = heat; Circuit = driver; }
-                if (OverheatSeconds < 0 && heat > 1.001) OverheatSeconds = step / 10.0;
-                if (MeltdownSeconds < 0 && heat >= 1.25) { MeltdownSeconds = step / 10.0; Circuit = driver; }
-                AdvanceWaste(state, ratingMW, generating, ref credit);
+                return lo;
             }
         }
 
-        private double PredictCooldown(double heat, ThermalReactorState state, double ratingMW)
+        private struct Projection
         {
-            if (heat >= 1.25) return -1;
-            if (heat <= ThermalMath.CooldownHeat) return 0;
-            double credit = state == null ? 0 : state.Store.HotMJ;
-            for (int i = 0; i < energy.Length; i++)
-            {
-                energy[i] = state == null ? 0 : i == 0 ? state.Store.WasteMJ : state.Loops[i - 1].ExcessMJ;
-                production[i] = 0;
-            }
-            // Advisory midpoint projection, bounded to one hour. It reuses the
-            // circuit budgets and passive drain order of the risk forecast.
-            // Estimates are simulation seconds, independent of rendering speed.
-            for (int step = 0; step < 7200; step++)
-            {
-                bool empty = true;
-                foreach (double stored in energy) if (stored > 0) empty = false;
-                if (empty)
-                {
-                    double tail = Math.Ceiling(Math.Log(ThermalMath.CooldownHeat / heat)
-                        / Math.Log(1 - 1 / ThermalMath.CoreHeatResponse(heat, 0, false))) / 60;
-                    return step * .5 + tail <= 3600 ? step * .5 + tail : -1;
-                }
-                AdvanceWaste(state, ratingMW, false, ref credit, .25);
-                double target = 0;
-                for (int i = 0; i < energy.Length; i++)
-                    target = Math.Max(target, energy[i] / (ratingMW * (i == 0 ? 2 : .5)));
-                target = ThermalMath.Clamp(target, 0, 4);
-                double response = ThermalMath.CoreHeatResponse(heat, target, false);
-                heat = ThermalMath.Clamp(heat + (target - heat) * (1 - Math.Pow(1 - 1 / response, 30)), 0, 4);
-                if (heat >= 1.25) return -1;
-                if (heat <= ThermalMath.CooldownHeat) return (step + 1) * .5;
-                AdvanceWaste(state, ratingMW, false, ref credit, .25);
-            }
-            return -1;
+            internal double Peak, Overheat, Critical, Cooldown;
+            internal int Circuit;
         }
 
-        private void AdvanceWaste(ThermalReactorState state, double ratingMW, bool generating, ref double credit, double seconds = .05)
+        private Projection Project(double heat, double operating, bool runaway, ThermalReactorState state,
+            double rating, bool generating, bool cooldown)
         {
-            for (int i = 0; i < energy.Length; i++)
-                energy[i] = Math.Max(0, energy[i] + (production[i] - cooling[i]) * seconds);
-            if (state == null || state.Mode != ThermalMode.Brayton || generating) return;
-            // Same shared passive cooldown budget/order as CoolHousing: housing
-            // waste, unused fuel credit, then retained circuit heat. It is spent
-            // once, rather than granting every disconnected loop extra cooling.
-            double budget = ratingMW * .02 * seconds;
-            double removed = Math.Min(energy[0], budget);
-            energy[0] -= removed; budget -= removed;
-            removed = Math.Min(credit, budget);
-            credit -= removed; budget -= removed;
-            for (int i = 1; i < energy.Length; i++)
+            double intervalsPerSecond = cooldown ? 2 : 10;
+            double seconds = 1 / intervalsPerSecond;
+            int steps = cooldown ? 7200 : 600;
+            var result = new Projection { Peak = heat, Overheat = heat > 1.001 ? 0 : -1,
+                Critical = heat >= 1.25 ? 0 : -1, Cooldown = -1 };
+            if (cooldown && heat <= ThermalMath.CooldownHeat) { result.Cooldown = 0; return result; }
+            bool canRise = PrepareTargets(heat, operating, runaway, state, rating, generating, seconds, steps);
+            if (!cooldown && !canRise && heat < 1.25) return result;
+            // Jump between changes in the heat equation. A constant target can
+            // cover the entire minute (or hour) in a single evaluation.
+            int done = 0;
+            while (done < steps)
             {
-                removed = Math.Min(energy[i], budget);
-                energy[i] -= removed; budget -= removed;
+                if (heat >= 1.25)
+                {
+                    if (!cooldown)
+                    {
+                        double decay = 1 - 1 / ThermalMath.CoreHeatResponse(heat, 4, true);
+                        result.Peak = 4 - (4 - heat) * Math.Pow(decay, (steps - done) * seconds * 60);
+                    }
+                    break;
+                }
+                double target, slope;
+                int driver;
+                int count = TargetInterval(done + .5, steps - done, out target, out slope, out driver);
+                if (cooldown && target == 0)
+                {
+                    // Once the last store drains, report the remaining time
+                    // in frames. If it drained during this interval, finish that
+                    // half-second on the normal cooldown reporting clock first.
+                    bool empty = true;
+                    for (int i = 1; i < targetCount; i++) if (targets[i].At(done) > 0) empty = false;
+                    if (empty)
+                    {
+                        double decay = 1 - 1 / ThermalMath.CoreHeatResponse(heat, 0, false);
+                        double eta = done * seconds + Math.Ceiling(Math.Log(ThermalMath.CooldownHeat / heat) / Math.Log(decay)) / 60;
+                        if (eta <= steps * seconds) result.Cooldown = eta;
+                        break;
+                    }
+                    count = 1;
+                }
+                // At exact equality the first step adds zero, so the slope
+                // already determines the response for the rest of the interval.
+                double response = ThermalMath.CoreHeatResponse(heat, target, runaway);
+                if (target == heat && slope > 0) response = ThermalMath.CoreHeatResponse(0, 1, runaway);
+                var curve = new HeatCurve { Heat = heat, Target = target, Slope = slope,
+                    Decay = Math.Pow(1 - 1 / response, seconds * 60) };
+                count = curve.MonotoneCount(count);
+                double end = curve.At(count);
+                if (result.Overheat < 0 && end > 1.001)
+                    result.Overheat = (done + curve.Crossing(count, 1.001, rising: true, inclusive: false)) / intervalsPerSecond;
+                if (end >= 1.25)
+                {
+                    count = curve.Crossing(count, 1.25, rising: true, inclusive: true);
+                    end = curve.At(count);
+                    result.Critical = (done + count) / intervalsPerSecond;
+                }
+                if (end > result.Peak) { result.Peak = end; result.Circuit = driver; }
+                if (cooldown && end <= ThermalMath.CooldownHeat)
+                {
+                    result.Cooldown = (done + curve.Crossing(count, ThermalMath.CooldownHeat, rising: false, inclusive: true)) * seconds;
+                    break;
+                }
+                done += count;
+                heat = end;
             }
+            return result;
         }
     }
 }

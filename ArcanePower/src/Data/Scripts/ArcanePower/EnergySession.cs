@@ -132,7 +132,7 @@ namespace ArcanePower
         internal static void Broadcast(EnergyCore core)
         {
             if (ready && MyAPIGateway.Multiplayer.IsServer)
-                PowerNetwork.Broadcast(Channel, Snapshot(core), core.Block);
+                PowerNetwork.Broadcast(Channel, core.Block, core, c => Snapshot(c));
         }
         private void Receive(ushort channel, byte[] bytes, ulong sender, bool fromServer)
         {

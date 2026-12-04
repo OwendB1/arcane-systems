@@ -29,6 +29,7 @@ methods = ''.join(member(file, signature) for file, signature in [
     ('Reactor.cs', '        public override void UpdateOnceBeforeFrame()'),
     ('Reactor.cs', '        public override void UpdateBeforeSimulation()'),
     ('Reactor.cs', '        public override void Close()'),
+    ('Reactor.Fuel.cs', '        private MyFixedPoint StockOf('),
     ('Reactor.Fuel.cs', '        private void FuelChanged('),
     ('Reactor.Fuel.cs', '        private bool HasUsableFuel()'),
     ('Reactor.Fuel.cs', '        private int FuelTierLimit'),
@@ -153,6 +154,8 @@ class Reactor {
  static string[] Fuels={"ArcaneFuelI","ArcaneFuelII","ArcaneFuelIII"};
  static float[] PowerMW={10000,100000,1000000};
  const long ResiduumScale=1000000;const int ResiduumPerCanister=10;
+ Dictionary<MyItemType,MyFixedPoint> stock=new Dictionary<MyItemType,MyFixedPoint>();
+ void ServiceConveyors(){}
  void RecoverResiduum(){} void ExportResiduum(VRage.Game.Entity.MyInventoryBase target){}
  List<IMyTerminalBlock> fuelSources=new List<IMyTerminalBlock>();
  List<MyInventoryItem> transferItems=new List<MyInventoryItem>();

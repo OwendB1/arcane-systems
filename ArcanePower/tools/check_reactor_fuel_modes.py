@@ -29,9 +29,9 @@ def member(file, signature):
 
 members = ''.join(member(file, signature) for file, signatures in {
     'Reactor.cs': ['private void CheckContainment()', 'public override void UpdateBeforeSimulation()'],
-    'Reactor.Fuel.cs': ['private bool HasUsableFuel()', 'private void RefreshFuelCapacity()',
+    'Reactor.Fuel.cs': ['private MyFixedPoint StockOf(', 'private void FuelChanged(', 'internal void ReleaseConveyors()', 'private bool HasUsableFuel()', 'private void RefreshFuelCapacity()',
                        'private double FuelUnitsPerMinute()', 'private void UpdateFuel()',
-                       'private void PayFuel(', 'private void RecoverResiduum()', 'private void ExportResiduum('],
+                       'private void ServiceConveyors()', 'private bool NeedsConveyorService(', 'private void ServiceInventory(', 'private void PayFuel(', 'private void RecoverResiduum()', 'private void ExportResiduum('],
     'Reactor.Safety.cs': ['private bool IsIntactController(', 'internal bool HasAdvancedController()',
                          'private bool HasIntactControllers()'],
     'Reactor.Power.cs': ['private bool CanPrepareContainment', 'internal bool NeedsStorageSupport',
@@ -50,9 +50,11 @@ members = ''.join(member(file, signature) for file, signatures in {
 }.items() for signature in signatures)
 # Engine interface replacement only; all predicates and state changes are shipped code.
 members = members.replace('VRage.Game.ModAPI.IMyCubeBlock', 'Block').replace('VRage.Game.ModAPI.IMyInventory', 'Inventory')
-members = members.replace('public override ', 'public ')
+members = members.replace('VRage.Game.Entity.MyInventoryBase', 'Inventory')
+members = members.replace('public override ', 'public ').replace('VRage.Game.ModAPI.GridLinkTypeEnum', 'GridLinkTypeEnum')
 members = members.replace('VRage.Game.ModAPI.Ingame.MyItemType', 'MyItemType')
 fuel = (SRC / 'Reactor.Fuel.cs').read_text()
+members += fuel[fuel.index('        private const int ConveyorBudget'):fuel.index('        private void ServiceConveyors()')]
 members += fuel[fuel.index('        private static readonly string[] Fuels'):fuel.index('        private MyReactor nativeReactor;')]
 motion = (SRC / 'Reactor.Motion.cs').read_text()
 state = motion[motion.index('    public enum CorePhase'):motion.index('    public sealed partial class Reactor')]
@@ -61,8 +63,11 @@ session = (SRC / 'VentSession.cs').read_text()
 start = session.index('thermalMode.Enabled = ') + len('thermalMode.Enabled = ')
 gate = session[start:session.index('};', start) + 1]
 fixture = (ROOT / 'tests/reactor-fuel-modes.cs').read_text()
+fixture = fixture.replace('// CONVEYOR_CACHE', (SRC / 'ConveyorSources.cs').read_text().split('namespace ArcanePower', 1)[1].strip()[1:-1])
 fixture = fixture.replace('// PRODUCTION_MEMBERS', members).replace('// PRODUCTION_STATE', state)
 fixture = fixture.replace('/* TERMINAL_GATE */', gate)
+loop_source = (SRC / 'ThermalSession.Loops.cs').read_text()
+fixture = fixture.replace('// LOOP_FIELDS', loop_source[loop_source.index('        private readonly Dictionary'):loop_source.index('        private void AdvanceLoops')])
 fixture = fixture.replace('// PRODUCTION_LOOPS', ''.join(member('ThermalSession.Loops.cs', signature)
     for signature in ('private void AdvanceLoops(', 'private static void MigrateMachineHeat('))
     + member('ThermalSession.Propulsion.cs', 'private bool IsPropulsion(')

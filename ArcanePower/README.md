@@ -3,6 +3,13 @@
 [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3819727962)
 · [Publishing workflow and gallery sources](RELEASE.md)
 
+Version **0.8.0** reduces multiplayer work on grids with multiple reactors.
+Reactors share conveyor discovery and check up to four inventory slots or skipped
+blocks per tick. Grid and inventory events keep cached data current. Thermal
+warnings and cooldown estimates now come directly from the heat equations at
+the observed load and cooling rates. Reactor and turbine telemetry snapshots are
+built only when a player can receive them.
+
 Version **0.7.0** makes several reactors and players share a server far more
 cheaply. Each Brayton circuit now works from its own grids instead of scanning
 every thermal block in the world, blocks save when the game serializes them

@@ -23,7 +23,7 @@ def method(file, name):
 motion = (SCRIPTS / 'Reactor.Motion.cs').read_text()
 state = motion[motion.index('    public enum CorePhase'):motion.index('    public sealed partial class Reactor')]
 state = re.sub(r'\[Proto(?:Contract|Member\([^]]+\))\]', '', state)
-methods = ''.join(method('Reactor.VentRoute.cs', name) for name in ('RefreshVentRoute', 'CheckVentRoute', 'FindVentOutlet'))
+methods = ''.join(method('Reactor.VentRoute.cs', name) for name in ('InvalidateVentRoute', 'RefreshVentRoute', 'CheckVentRoute', 'FindVentOutlet'))
 methods += ''.join(method('Reactor.Motion.cs', name) for name in ('BeginShutdown', 'BeginDismantling', 'UpdateMotion'))
 safety = (SCRIPTS / 'Reactor.Safety.cs').read_text()
 methods += safety[safety.index('        private const float AutoEjectionIntegrity'):safety.index('        private bool IsIntactController(')]
@@ -39,6 +39,7 @@ using System.Collections.Generic;
 using Sandbox.Game.Entities;
 using VRageMath;
 using IMyCubeBlock = Block;
+using IMySlimBlock = Slim;
 static class PowerNetwork {public static bool Remote;public static bool NeedsRemoteRefresh(object entity){return Remote;}}
 static class MyAPIGateway {
  public static class Multiplayer { public static bool IsServer=true; }
@@ -93,6 +94,7 @@ class Check {
  int networkTick,stateAge,appearanceRefresh,initializationFrames;
  long Id=1;
  int tiles,advances,thermal,critical,publications;
+ List<Slim> ventCells=new List<Slim>();
  bool HasUsableFuel(){return hasFuel;}
  bool PrepareTiles(){tiles++;return true;}
  void UpdateStatus(){}
@@ -114,6 +116,7 @@ class Check {
   UpdateSafety();
  }
  Slim Section(int index,string subtype="ArcanePower_VentDuct") {
+  InvalidateVentRoute();
   var p=reactor.Position+Base6Directions.GetIntVector(reactor.Orientation.Up)*(2+index);
   var b=new Block { EntityId=100+index,Position=p };
   b.Orientation.Up=reactor.Orientation.Up;b.BlockDefinition.SubtypeName=subtype;
