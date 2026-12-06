@@ -7,12 +7,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from prepare_lab import ROOT, MOD, GAME
+from prepare_lab import ROOT, MOD, GAME, install_model_family
 from package_release import resolve
 
 SOURCE=ROOT/'assets/thermal-isolation.json'
 STAGE=MOD/'Models/Cubes/large/.isolation-stage'
-DEST=MOD/'Models/Cubes/large/Thermal/Isolation'
+DEST=MOD/'Models/Cubes/large/Thermal'
 POSE=MOD/'Data/Scripts/ArcanePower/ThermalIsolation.cs'
 REPORT=ROOT/'validation/thermal-models/isolation.json'
 
@@ -52,8 +52,7 @@ def check(compile_models=False):
             value=texture.replace('\\','/')
             assert resolve(MOD,value) or resolve(GAME/'Content',value), ('Missing valve texture',value)
     if compile_models:
-        DEST.mkdir(parents=True,exist_ok=True)
-        for name in contract['models']:shutil.copy2(folder/(name+'.mwm'),DEST/(name+'.mwm'))
+        install_model_family(DEST, {name+'.mwm':folder/(name+'.mwm') for name in contract['models']})
     report.update(contract_sha256=digest(SOURCE),runtime_pose_sha256=digest(POSE),
         native_mesh_sha256={p.relative_to(MOD).as_posix():digest(p) for p in (DEST/(name+'.mwm') for name in contract['models'])},
         in_game_validation='not_run')

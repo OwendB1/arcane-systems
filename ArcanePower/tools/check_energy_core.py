@@ -1,8 +1,8 @@
 """Focused storage acceptance using the shipped policy methods and native models."""
 import os,re,subprocess,sys,tempfile,xml.etree.ElementTree as ET
 from pathlib import Path
-from prepare_lab import ROOT,MOD,GAME,COLLISIONS,model_source
-from prepare_energy_core import BLOCKS
+from prepare_lab import ROOT,MOD,GAME,COLLISIONS,compile_model_probe,model_source
+from prepare_energy_core import BLOCKS, ENERGY_MODELS, LEGACY_ENERGY_MODELS
 
 def method(source,name):
  start=re.search(r'^        (?:private|internal) [^{\n]*?\b'+name+r'\(',source,re.M).start()
@@ -58,12 +58,8 @@ if path.exists() and '--policy-only' not in sys.argv:
   subtype=block.findtext('Id/SubtypeId');assert subtype.endswith('_Pillar')
   name=subtype.removesuffix('_Pillar');assert name in BLOCKS
   assert block.find('Size').attrib==dict(x='3' if name=='ArcanePower_EnergyCore' else '1',y='3',z='3' if name=='ArcanePower_EnergyCore' else '1')
-  assert (MOD/block.findtext('Model')).exists()
-  if name=='ArcanePower_EnergyCore':
-   for ring in ('ArcanePower_Ring3.mwm','ArcanePower_Ring4.mwm'):
-    assert (MOD/block.findtext('Model')).with_name(ring).read_bytes()==model_source(Path(ring).stem).read_bytes()
-  if 'EnergyStabilizer' in name:
-   assert (MOD/block.findtext('Model')).with_name('ArcanePower_EnergyFan.mwm').read_bytes()==model_source('ArcanePower_EnergyFan').read_bytes()
+  model=MOD/block.findtext('Model')
+  assert model.parent==MOD/ENERGY_MODELS and model.is_file()
   assert (MOD/block.findtext('Icon')).exists()
   assert len(block.findall('BuildProgressModels/Model'))==3
   for stage in block.findall('BuildProgressModels/Model'):assert (MOD/stage.get('File')).exists()
@@ -85,7 +81,7 @@ if path.exists() and '--policy-only' not in sys.argv:
   name=block.findtext('Id/SubtypeId');width='3' if name=='ArcanePower_EnergyCore' else '1'
   assert block.findtext('Public')=='false'
   assert block.find('Size').attrib==dict(x=width,y=width,z=width)
-  assert block.findtext('Model')=='Models/Cubes/large/energy_109d27f880a0/'+name+'.mwm'
+  assert Path(block.findtext('Model'))==LEGACY_ENERGY_MODELS/(name+'.mwm')
   for asset in [block.findtext('Model'),block.findtext('Icon')]+[s.get('File') for s in block.findall('BuildProgressModels/Model')]:
    assert (MOD/asset).is_file(),asset
   if BLOCKS[name][1]:
@@ -94,6 +90,12 @@ if path.exists() and '--policy-only' not in sys.argv:
  print('PASS seven hidden compact definitions retain original dimensions, capacities, models and runtime bindings')
  with tempfile.TemporaryDirectory(prefix='arcane-energy-models-') as directory:
   probe=Path(directory)/'Models.exe'
+  model_probe=compile_model_probe(Path(directory))
+  core=next(block for block in definitions if block.findtext('Id/SubtypeId')=='ArcanePower_EnergyCore_Pillar')
+  core_model=MOD/core.findtext('Model')
+  for name in ('ArcanePower_Ring3','ArcanePower_Ring4','ArcanePower_EnergyFan'):
+   subprocess.run(['mono',str(model_probe),'--shared-mesh',str(core_model.with_name(name+'.mwm')),str(model_source(name))],
+    check=True,env={**os.environ,'MONO_PATH':str(game)})
   sockets=Path(directory)/'Sockets.exe'
   subprocess.run(['mcs','-out:'+str(sockets),'-r:/usr/lib/mono/4.5/Facades/netstandard.dll',
    *['-r:'+str(game/(n+'.dll')) for n in ('VRage.Render','VRage.Math','VRage.Library')],

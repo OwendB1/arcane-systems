@@ -112,7 +112,7 @@ namespace ArcanePower
         }
 
         // Power's own blocks, plus the sockets other Arcane mods register through the
-        // propulsion bridge (the Thrusters recovery charger).
+        // propulsion bridge (the Arcane Thrust recovery charger).
         private static bool TryModel(string subtype, out ThermalModel model)
         {
             if (ThermalModels.All.TryGetValue(subtype, out model)) return true;

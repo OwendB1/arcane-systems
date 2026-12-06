@@ -93,86 +93,86 @@
     {
       "subtype": "ArcanePower_ContainmentController",
       "stage": 1,
-      "file": "Models/Cubes/large/ArcanePower_ContainmentController_BS1_ra1007c695e05.mwm",
-      "sha256": "a1007c695e0550087b9d39dc07829cd7ea86f16cf9d01c68e7d9a7356abd1edc",
-      "bytes": 65964
+      "file": "Models/Cubes/large/ArcanePower_ContainmentController_BS1_rcb4c61d5332b.mwm",
+      "sha256": "cb4c61d5332bfa3bb7996fdbc61ec6f7d1512d8eaf355ced01239e07a4b0dca8",
+      "bytes": 64995
     },
     {
       "subtype": "ArcanePower_ContainmentController",
       "stage": 2,
-      "file": "Models/Cubes/large/ArcanePower_ContainmentController_BS2_r9b5be5d2da21.mwm",
-      "sha256": "9b5be5d2da21958703d2fd980b0800f4baa060fb1553d1e6ead8a55723582e72",
-      "bytes": 131500
+      "file": "Models/Cubes/large/ArcanePower_ContainmentController_BS2_r5d40a73f1488.mwm",
+      "sha256": "5d40a73f1488b602eba0eb8128f2e1d241f6b1371261c5e311e371fce00b93b0",
+      "bytes": 100081
     },
     {
       "subtype": "ArcanePower_ContainmentController",
       "stage": 3,
-      "file": "Models/Cubes/large/ArcanePower_ContainmentController_BS3_rc29e9eb1bb19.mwm",
-      "sha256": "c29e9eb1bb194f4519aa8dc9d054867b2a5b972d3b714486f2cbdd4f5e6dc329",
-      "bytes": 262572
+      "file": "Models/Cubes/large/ArcanePower_ContainmentController_BS3_rac31261f3422.mwm",
+      "sha256": "ac31261f3422c8134f8c42835f4d393485dafd52b1aad21b099c839634948419",
+      "bytes": 197587
     },
     {
       "subtype": "ArcanePower_AdvancedContainmentController",
       "stage": 1,
-      "file": "Models/Cubes/large/ArcanePower_AdvancedContainmentController_BS1_r0952d4f25e1e.mwm",
-      "sha256": "0952d4f25e1e24ba9a4efb7a5a71c9ed7d7f27a26a9575f681088778713627d4",
-      "bytes": 65964
+      "file": "Models/Cubes/large/ArcanePower_AdvancedContainmentController_BS1_rb6fc4bc4634c.mwm",
+      "sha256": "b6fc4bc4634c80125f0eb6eb893fd1f96db20a44a0d8f219e658f37360ef64ae",
+      "bytes": 64991
     },
     {
       "subtype": "ArcanePower_AdvancedContainmentController",
       "stage": 2,
-      "file": "Models/Cubes/large/ArcanePower_AdvancedContainmentController_BS2_rb27aecc294e9.mwm",
-      "sha256": "b27aecc294e90dc39d83e008ef6a50e556a3b22d4787b115e9b3ca809e3a8fff",
-      "bytes": 262572
+      "file": "Models/Cubes/large/ArcanePower_AdvancedContainmentController_BS2_rdfde29a5746b.mwm",
+      "sha256": "dfde29a5746bf132e80bf6c8dc773f5903de4132dad2e1ca33b80100de42ddc2",
+      "bytes": 170368
     },
     {
       "subtype": "ArcanePower_AdvancedContainmentController",
       "stage": 3,
-      "file": "Models/Cubes/large/ArcanePower_AdvancedContainmentController_BS3_r4e2060312696.mwm",
-      "sha256": "4e206031269670553a77e5161c7cdbb630ea55c633de81e98dad2d8e33fccf18",
-      "bytes": 524716
+      "file": "Models/Cubes/large/ArcanePower_AdvancedContainmentController_BS3_rd922e9995e5d.mwm",
+      "sha256": "d922e9995e5df05ce6956c9ff411946c0aa3be4ea87e42dc6235353422b9b165",
+      "bytes": 290250
     },
     {
       "subtype": "ArcanePower_VentDuct",
       "stage": 1,
-      "file": "Models/Cubes/large/ArcanePower_VentDuct_BS1_r817e57c65e59.mwm",
-      "sha256": "817e57c65e5914d4c6b7ea483e32eb48e0d84a9fcb2b4678663cfedc169fe68a",
-      "bytes": 262572
+      "file": "Models/Cubes/large/ArcanePower_VentDuct_BS1_rd72685024032.mwm",
+      "sha256": "d72685024032b9f26949ad8b162f7c9212e5030dc132991cb2df39d10ddefd59",
+      "bytes": 181942
     },
     {
       "subtype": "ArcanePower_VentDuct",
       "stage": 2,
-      "file": "Models/Cubes/large/ArcanePower_VentDuct_BS2_r769173503605.mwm",
-      "sha256": "76917350360541d381c5cf93a759a5dbe771b93012830625fbc9004f868f2fa5",
-      "bytes": 524716
+      "file": "Models/Cubes/large/ArcanePower_VentDuct_BS2_r4c90208b3539.mwm",
+      "sha256": "4c90208b3539630744ba61a2b28c41a938217151fd68971723c351336947ff76",
+      "bytes": 376095
     },
     {
       "subtype": "ArcanePower_VentDuct",
       "stage": 3,
-      "file": "Models/Cubes/large/ArcanePower_VentDuct_BS3_r987d2d095ef8.mwm",
-      "sha256": "987d2d095ef830e1dabfd2ffddaf0268d48a8ea93612c2f45bcab06b1cf2f524",
-      "bytes": 524716
+      "file": "Models/Cubes/large/ArcanePower_VentDuct_BS3_rffee83990fb5.mwm",
+      "sha256": "ffee83990fb5dfa69799488130109b33210a5f0624668c810272eea360948e34",
+      "bytes": 515337
     },
     {
       "subtype": "ArcanePower_VentOutlet",
       "stage": 1,
-      "file": "Models/Cubes/large/ArcanePower_VentOutlet_BS1_r212b774d0871.mwm",
-      "sha256": "212b774d08710e8c47478a8b6bdbd26dc1ee7402b45caaef4391fbd7bc5e4228",
-      "bytes": 262572
+      "file": "Models/Cubes/large/ArcanePower_VentOutlet_BS1_r6c63fbbc3a49.mwm",
+      "sha256": "6c63fbbc3a491c61220b51ddcfd038eaee5463bf49e21de8badc605315773aed",
+      "bytes": 181974
     },
     {
       "subtype": "ArcanePower_VentOutlet",
       "stage": 2,
-      "file": "Models/Cubes/large/ArcanePower_VentOutlet_BS2_rf13572141826.mwm",
-      "sha256": "f1357214182696f7fffa13ac679b751de9e4dbc18369f72a9c29a371bca43462",
-      "bytes": 524716
+      "file": "Models/Cubes/large/ArcanePower_VentOutlet_BS2_redc31b1fb2d8.mwm",
+      "sha256": "edc31b1fb2d801d936fb0653ea265901ad2cd989b2140100fe74e67f72ca5690",
+      "bytes": 382521
     },
     {
       "subtype": "ArcanePower_VentOutlet",
       "stage": 3,
-      "file": "Models/Cubes/large/ArcanePower_VentOutlet_BS3_rf7bdac8c2f29.mwm",
-      "sha256": "f7bdac8c2f29dfdf7bf74c56c0414256421f977365c845d1c719669dc22e7c41",
-      "bytes": 1049004
+      "file": "Models/Cubes/large/ArcanePower_VentOutlet_BS3_rfcdfef8d4e51.mwm",
+      "sha256": "fcdfef8d4e51e54ae04180b2501358cf06768a39f6858c6c4ef87e9bd5c37c63",
+      "bytes": 583175
     }
   ],
   "native_model_import_passed": true,

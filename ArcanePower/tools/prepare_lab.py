@@ -1,18 +1,24 @@
 """Build SE1 definition-based prototype and an isolated empty survival test world."""
 import copy
+import filecmp
 import hashlib
 import json
 import math
+import os
 import re
 import shutil
+import subprocess
+import tempfile
 import uuid
 import xml.etree.ElementTree as E
+from contextlib import nullcontext
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = Path.home()/'.local/share/Steam/steamapps/common/SpaceEngineers'
 USER = Path.home()/'.config/SpaceEngineers'
 MOD = ROOT/'src'
+LARGE_MODELS = Path('Models/Cubes/large')
 REACTOR_TEMPLATE = ROOT/'assets/definitions/ArcanePower_ReactorPrototype.sbc'
 COLLISIONS = ROOT/'assets/collisions/Cubes/large'
 BASE_MODELS = ROOT/'assets/native-baselines/Cubes/large'
@@ -123,32 +129,70 @@ def model_source(name):
     raise FileNotFoundError('Export the model from its production blend first: '+name)
 
 
-def model_revision(name):
+def compile_model_probe(folder):
+    exe = folder/'EnergyModelProbe.exe'
+    subprocess.run(['mcs', '-out:'+str(exe), '-r:/usr/lib/mono/4.5/Facades/netstandard.dll',
+                    *['-r:'+str(GAME/'Bin64'/(name+'.dll')) for name in ('VRage.Render','VRage.Math','VRage.Library')],
+                    str(ROOT/'tools/EnergyModelProbe.cs')], check=True)
+    return exe
+
+
+def compact_models(paths, exe=None):
+    workspace = tempfile.TemporaryDirectory(prefix='arcane-model-probe-') if exe is None else nullcontext()
+    with workspace as directory:
+        if exe is None:
+            exe = compile_model_probe(Path(directory))
+        subprocess.run(['mono', str(exe), '--compact', *map(str, paths)], check=True,
+                       env={**os.environ, 'MONO_PATH':str(GAME/'Bin64')})
+
+
+def install_model_family(folder, models):
+    """Validate all model copies before replacing any installed file."""
+    cache = ROOT/'.cache'
+    cache.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='model-install-', dir=cache) as directory:
+        pending = []
+        for name, source in models.items():
+            path = folder/name
+            if source == path:
+                continue
+            staged = Path(directory)/name
+            staged.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, staged)
+            pending.append((staged, path))
+        if not pending:
+            return
+        compact_models(staged for staged, _ in pending)
+        for staged, path in pending:
+            if path.exists() and filecmp.cmp(staged, path, shallow=False):
+                continue
+            path.parent.mkdir(parents=True, exist_ok=True)
+            staged.replace(path)
+
+
+def model_revision(name, exe=None):
     """Give each export a fresh native model/physics cache key."""
     source=model_source(name)
-    data=source.read_bytes()
-    version=MOD/'Models/Cubes/large'/(source.stem+'_r'+hashlib.sha256(data).hexdigest()[:12]+source.suffix)
+    with tempfile.TemporaryDirectory(prefix='arcane-stage-') as directory:
+        staged=Path(directory)/source.name
+        shutil.copy2(source,staged)
+        compact_models([staged],exe)
+        data=staged.read_bytes()
+    version=MOD/LARGE_MODELS/(source.stem+'_r'+hashlib.sha256(data).hexdigest()[:12]+source.suffix)
     if not version.exists() or version.read_bytes()!=data:version.write_bytes(data)
     return version.relative_to(MOD).as_posix()
 
 
 def refresh_reactor_model():
-    # Subpart filenames are relative to the parent MWM. A parent-only hash
-    # misses plasma/ring/tile changes and leaves their native cache keys intact.
-    folder=MOD/'Models/Cubes/large'
+    folder=MOD/LARGE_MODELS
     names={p.stem for directory in (BASE_MODELS,folder) for p in directory.glob('ArcanePower_*.mwm')
            if '.hkt.' not in p.name and not re.search(r'_BS\d|_LOD\d|_r[0-9a-f]{12}',p.stem)}
-    models=[model_source(name) for name in sorted(names)]
+    models={name+'.mwm':model_source(name) for name in sorted(names)}
     if 'ArcanePower_ReactorPrototype' not in names:
         raise FileNotFoundError('Export the archived reactor from its production blend first')
-    digest=hashlib.sha256(b''.join(p.name.encode()+p.read_bytes() for p in models)).hexdigest()[:12]
-    revision=folder/('reactor_'+digest)
-    revision.mkdir(exist_ok=True)
-    for source in models:
-        target=revision/source.name
-        if not target.exists() or target.read_bytes()!=source.read_bytes():
-            shutil.copy2(source,target)
-    relative=(revision/'ArcanePower_ReactorPrototype.mwm').relative_to(MOD).as_posix()
+    reactor=folder/'Reactor'
+    install_model_family(reactor, models)
+    relative=(reactor/'ArcanePower_ReactorPrototype.mwm').relative_to(MOD).as_posix()
     path=REACTOR_TEMPLATE
     tree=E.parse(path)
     model=tree.find('CubeBlocks/Definition/Model')
@@ -159,7 +203,7 @@ def refresh_reactor_model():
     if path.exists():
         tree=E.parse(path)
         model=tree.find('CubeBlocks/Definition/Model')
-        plasma=(revision/'ArcanePower_Plasma.mwm').relative_to(MOD).as_posix()
+        plasma=(reactor/'ArcanePower_Plasma.mwm').relative_to(MOD).as_posix()
         if model.text!=plasma:
             model.text=plasma
             save(tree.getroot(),path)
@@ -167,18 +211,20 @@ def refresh_reactor_model():
 
 
 def refresh_build_stages():
-    for filename in dict.fromkeys(BUILD_BLOCKS.values()):
-        path=REACTOR_TEMPLATE if filename == 'ArcanePower_ReactorPrototype.sbc' else MOD/'Data/CubeBlocks'/filename
-        tree=E.parse(path)
-        for block in tree.findall('CubeBlocks/Definition'):
-            name=block.findtext('Id/SubtypeId')
-            if name not in BUILD_BLOCKS:continue
-            for old in block.findall('BuildProgressModels'):block.remove(old)
-            stages=E.SubElement(block,'BuildProgressModels')
-            for stage,limit in enumerate(('0.33','0.67','1.00'),1):
-                E.SubElement(stages,'Model',BuildPercentUpperBound=limit,
-                             File=model_revision(name+'_BS'+str(stage)))
-        save(tree.getroot(),path)
+    with tempfile.TemporaryDirectory(prefix='arcane-model-probe-') as directory:
+        exe=compile_model_probe(Path(directory))
+        for filename in dict.fromkeys(BUILD_BLOCKS.values()):
+            path=REACTOR_TEMPLATE if filename == 'ArcanePower_ReactorPrototype.sbc' else MOD/'Data/CubeBlocks'/filename
+            tree=E.parse(path)
+            for block in tree.findall('CubeBlocks/Definition'):
+                name=block.findtext('Id/SubtypeId')
+                if name not in BUILD_BLOCKS:continue
+                for old in block.findall('BuildProgressModels'):block.remove(old)
+                stages=E.SubElement(block,'BuildProgressModels')
+                for stage,limit in enumerate(('0.33','0.67','1.00'),1):
+                    E.SubElement(stages,'Model',BuildPercentUpperBound=limit,
+                                 File=model_revision(name+'_BS'+str(stage),exe))
+            save(tree.getroot(),path)
 
 
 def definitions():
@@ -482,25 +528,6 @@ def deploy():
     for p in MOD.rglob('*'):
         if p.is_file() and (p.suffix.lower() in ['.sbc','.cs','.bsl','.info','.dds','.mod'] or (p.suffix.lower()=='.mwm' and '.hkt.' not in p.name)):
             q=target/p.relative_to(MOD);q.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(p,q);copied.append(str(p.relative_to(MOD)))
-    # Subparts resolve relative to their parent's MWM directory. Version the whole
-    # model family so new rings/tiles refresh along with their parent after reload.
-    # The copied deployment also isolates the relative subpart family.
-    model_files=sorted(p for p in (target/'Models/Cubes/large').glob('*.mwm') if '_lab_' not in p.name)
-    digest=hashlib.sha256(b''.join(p.name.encode()+p.read_bytes() for p in model_files)).hexdigest()[:12]
-    revision_dir=Path('Models/Cubes/large')/('lab_'+digest)
-    (target/revision_dir).mkdir(parents=True,exist_ok=True)
-    for p in model_files:shutil.copy2(p,target/revision_dir/p.name)
-    for definition in (target/'Data').rglob('*.sbc'):
-        tree=E.parse(definition)
-        for model in tree.getroot().iter('Model'):
-            filename=model.get('File') if 'File' in model.attrib else model.text
-            if not filename:continue
-            relative=Path(filename.replace('\\','/'))
-            if relative.parent != Path('Models/Cubes/large') or not (target/relative).is_file(): continue
-            revision=revision_dir/relative.name
-            if 'File' in model.attrib:model.set('File',str(revision).replace('/','\\'))
-            else:model.text=str(revision).replace('/','\\')
-        save(tree.getroot(),definition)
     print('Deployed',len(copied),'files to',target)
 
 

@@ -3,6 +3,9 @@
 [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3819727962)
 · [Publishing workflow and gallery sources](RELEASE.md)
 
+Version **0.8.1** organizes large-grid models into named folders and removes
+392 MiB of padding from the native model files.
+
 Version **0.8.0** reduces multiplayer work on grids with multiple reactors.
 Reactors share conveyor discovery and check up to four inventory slots or skipped
 blocks per tick. Grid and inventory events keep cached data current. Thermal
@@ -18,7 +21,7 @@ refresh. Distant reactors animate at a reduced rate, and terminal text rebuilds
 at full rate only while a terminal is open (programmable blocks see it at most
 2 s old). Admins can run **`/ap profile [seconds]`** to capture per-system
 timings and network use; see [the performance pass](../docs/arcane-power-multiplayer.md#multi-reactor-performance-pass--29-november-2026).
-The construction guide also places and checks Arcane Thrusters recovery
+The construction guide also places and checks Arcane Thrust recovery
 chargers, and an expired core in a world with damage disabled now disperses
 harmlessly instead of waiting at zero forever.
 
@@ -31,8 +34,8 @@ Mirrored pipes keep their hot and cold channels aligned. Handed blocks swap to
 their mirrored partner: turbines, roll adapters and rolled elbows. Turbines
 are two cells thick, so a mirrored copy can land one cell off the mirror plane;
 a crossover's mirrored copy twists the other way, but its sockets still line up.
-Brayton circuits can also supply Arcane Thrusters recovery chargers, which
-store circuit heat as plasma for any hydrogen thruster; see [the Thrusters integration](THERMAL-RUNTIME.md#arcane-thrusters-integration).
+Brayton circuits can also supply Arcane Thrust recovery chargers, which
+store circuit heat as plasma for any hydrogen thruster; see [the Arcane Thrust integration](THERMAL-RUNTIME.md#arcane-thrust-integration).
 
 Version **0.6.0** fixes the multiplayer reactor dashboard getting stuck on
 `WAITING FOR REACTOR STATE` and speeds up world loading in singleplayer and
@@ -80,9 +83,15 @@ Production blends, named checkpoints, texture/icon sources, current runtime asse
 Workshop artwork and the current release ZIP are preserved. Accepted physics live
 in `assets/collisions/`; native comparison inputs live in `assets/native-baselines/`.
 The source export ledger remains in `validation/thermal-models/`.
-`src/Models/Cubes/large` contains only current runtime dependencies. Regenerate
-FBX/XML staging from production blends before another native build; successful
-packaging prunes unused model exports after preserving required rebuild inputs.
+`src/Models/Cubes/large` contains current runtime models in shallow family
+folders. Thermal mains, subparts, weld stages and LODs are together in
+`Thermal`. `Energy` and `EnergyLegacy` keep the pillar and compact storage
+meshes separate for existing saves. `Reactor` holds the shared reactor models.
+The native export tools strip MWM buffer padding and retain content hashes in
+individually versioned filenames such as LODs. Restart the game after replacing
+models at an existing path during local development so it reloads cached meshes.
+Regenerate FBX/XML staging from production blends before another native build.
+Successful packaging prunes unused exports after preserving rebuild inputs.
 
 The reactor has dedicated blue control keypads on opposite sides of its lower
 housing. Both sit clear of the conveyor frames, with at least 15 cm keypad clearance.
@@ -632,8 +641,8 @@ The native Havok world additionally passed **1,664** base-side, deck and roof
 ray contacts using the installed game's physics library
 ([repeatable check](tools/check_reactor_havok.py)). The running game had loaded
 the previous model before this corrected export; ordinary world reloads can
-retain that model in SE's cache. `prepare_lab.py` now references a content-hashed
-copy of the reactor MWM, giving each revision a fresh model/physics cache key.
+retain that model in SE's cache. That delivery used a content-hashed copy to
+give the corrected model a fresh cache key.
 This supersedes the main reactor collision in the earlier delivery above. The
 local mod is a symlink to `src`; reload the world to load the new definition.
 No in-game walk/jetpack check or regression suite was run. Moving hatch
@@ -862,9 +871,8 @@ the delivered CM/NG/ADD DDS files are restored byte-for-byte to the original dar
 version. Corrected PNG sources remain as authoring references; they are not
 reconverted during cache refresh. `python3 ArcanePower/tools/compile_plasma_material.py`
 versions the existing DDS maps, recompiles their material bindings and refreshes
-reactor/ejected-core model definitions. Add `--refresh-cache` for fresh paths even
-when content is unchanged. The latest dark-material reversion still needs an
-in-game reload to review.
+reactor/ejected-core models. Add `--refresh-cache` for fresh texture paths even
+when the DDS maps are unchanged. Restart the game to review the rebuilt model.
 
 Visual sheet · [Blender source](assets/arcane-power-fuels.blend)
 

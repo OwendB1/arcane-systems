@@ -4,7 +4,7 @@ Matches Arcane Power's src/thumb.gif: a 480x270 near-black band, a cream
 ExtraBold title centred on top and the footage inset at (40, 38) as 400x227.
 The palette and frame rate step down until the file is under Steam's 1 MB.
 
-    python3 tools/workshop_gif.py CLIP.mp4 "ARCANE THRUSTERS" ArcaneThrusters/src/thumb.gif \
+    python3 tools/workshop_gif.py CLIP.mp4 "ARCANE THRUST" ArcaneThrusters/src/thumb.gif \
         --start 3.0 --seconds 9.2 [--crop W:H:X:Y]
 """
 import argparse

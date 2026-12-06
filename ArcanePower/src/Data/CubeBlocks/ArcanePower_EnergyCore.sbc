@@ -45,7 +45,7 @@ Passive loss continues while disabled or detached.</Description>
       <Icon>Textures/GUI/Icons/ArcanePower/Energy/ArcanePower_EnergyCore_r0202a47df10c.dds</Icon>
       <CubeSize>Large</CubeSize>
       <BlockTopology>TriangleMesh</BlockTopology>
-      <Model>Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyCore.mwm</Model>
+      <Model>Models/Cubes/large/Energy/ArcanePower_EnergyCore.mwm</Model>
       <BlockPairName>ArcanePower_EnergyCore_Pillar</BlockPairName>
       <EdgeType>Light</EdgeType>
       <BuildTimeSeconds>180</BuildTimeSeconds>
@@ -71,9 +71,9 @@ Passive loss continues while disabled or detached.</Description>
       </Components>
       <CriticalComponent Subtype="Computer" Index="0" />
       <BuildProgressModels>
-        <Model BuildPercentUpperBound="0.33" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyCore_BS1.mwm" />
-        <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyCore_BS2.mwm" />
-        <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyCore_BS3.mwm" />
+        <Model BuildPercentUpperBound="0.33" File="Models/Cubes/large/Energy/ArcanePower_EnergyCore_BS1.mwm" />
+        <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/Energy/ArcanePower_EnergyCore_BS2.mwm" />
+        <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Energy/ArcanePower_EnergyCore_BS3.mwm" />
       </BuildProgressModels>
       <MirroringY>Z</MirroringY>
       <MirroringZ>Y</MirroringZ>
@@ -115,7 +115,7 @@ The core sets bank transfer limits and charge mode.</Description>
       <Icon>Textures/GUI/Icons/ArcanePower/Energy/ArcanePower_EnergyCapacity_r96376ca0af39.dds</Icon>
       <CubeSize>Large</CubeSize>
       <BlockTopology>TriangleMesh</BlockTopology>
-      <Model>Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyCapacity.mwm</Model>
+      <Model>Models/Cubes/large/Energy/ArcanePower_EnergyCapacity.mwm</Model>
       <BlockPairName>ArcanePower_EnergyCapacity_Pillar</BlockPairName>
       <EdgeType>Light</EdgeType>
       <BuildTimeSeconds>60</BuildTimeSeconds>
@@ -141,9 +141,9 @@ The core sets bank transfer limits and charge mode.</Description>
       </Components>
       <CriticalComponent Subtype="Computer" Index="0" />
       <BuildProgressModels>
-        <Model BuildPercentUpperBound="0.33" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyCapacity_BS1.mwm" />
-        <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyCapacity_BS2.mwm" />
-        <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyCapacity_BS3.mwm" />
+        <Model BuildPercentUpperBound="0.33" File="Models/Cubes/large/Energy/ArcanePower_EnergyCapacity_BS1.mwm" />
+        <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/Energy/ArcanePower_EnergyCapacity_BS2.mwm" />
+        <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Energy/ArcanePower_EnergyCapacity_BS3.mwm" />
       </BuildProgressModels>
       <MirroringY>Z</MirroringY>
       <MirroringZ>Y</MirroringZ>
@@ -185,7 +185,7 @@ The core sets bank transfer limits and charge mode.</Description>
       <Icon>Textures/GUI/Icons/ArcanePower/Energy/ArcanePower_EnergyCapacityAdvanced_r9bd7f8cf1235.dds</Icon>
       <CubeSize>Large</CubeSize>
       <BlockTopology>TriangleMesh</BlockTopology>
-      <Model>Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyCapacityAdvanced.mwm</Model>
+      <Model>Models/Cubes/large/Energy/ArcanePower_EnergyCapacityAdvanced.mwm</Model>
       <BlockPairName>ArcanePower_EnergyCapacityAdvanced_Pillar</BlockPairName>
       <EdgeType>Light</EdgeType>
       <BuildTimeSeconds>600</BuildTimeSeconds>
@@ -211,9 +211,9 @@ The core sets bank transfer limits and charge mode.</Description>
       </Components>
       <CriticalComponent Subtype="Computer" Index="0" />
       <BuildProgressModels>
-        <Model BuildPercentUpperBound="0.33" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyCapacityAdvanced_BS1.mwm" />
-        <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyCapacityAdvanced_BS2.mwm" />
-        <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyCapacityAdvanced_BS3.mwm" />
+        <Model BuildPercentUpperBound="0.33" File="Models/Cubes/large/Energy/ArcanePower_EnergyCapacityAdvanced_BS1.mwm" />
+        <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/Energy/ArcanePower_EnergyCapacityAdvanced_BS2.mwm" />
+        <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Energy/ArcanePower_EnergyCapacityAdvanced_BS3.mwm" />
       </BuildProgressModels>
       <MirroringY>Z</MirroringY>
       <MirroringZ>Y</MirroringZ>
@@ -253,7 +253,7 @@ Does not add capacity. Duplicate transfer modules do not stack.</Description>
       <Icon>Textures/GUI/Icons/ArcanePower/Energy/ArcanePower_EnergyTransfer_rcff9277ebdd3.dds</Icon>
       <CubeSize>Large</CubeSize>
       <BlockTopology>TriangleMesh</BlockTopology>
-      <Model>Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyTransfer.mwm</Model>
+      <Model>Models/Cubes/large/Energy/ArcanePower_EnergyTransfer.mwm</Model>
       <BlockPairName>ArcanePower_EnergyTransfer_Pillar</BlockPairName>
       <EdgeType>Light</EdgeType>
       <BuildTimeSeconds>60</BuildTimeSeconds>
@@ -278,9 +278,9 @@ Does not add capacity. Duplicate transfer modules do not stack.</Description>
       </Components>
       <CriticalComponent Subtype="Computer" Index="0" />
       <BuildProgressModels>
-        <Model BuildPercentUpperBound="0.33" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyTransfer_BS1.mwm" />
-        <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyTransfer_BS2.mwm" />
-        <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyTransfer_BS3.mwm" />
+        <Model BuildPercentUpperBound="0.33" File="Models/Cubes/large/Energy/ArcanePower_EnergyTransfer_BS1.mwm" />
+        <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/Energy/ArcanePower_EnergyTransfer_BS2.mwm" />
+        <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Energy/ArcanePower_EnergyTransfer_BS3.mwm" />
       </BuildProgressModels>
       <MirroringY>Z</MirroringY>
       <MirroringZ>Y</MirroringZ>
@@ -319,7 +319,7 @@ Does not add capacity. Duplicate transfer modules do not stack.</Description>
       <Icon>Textures/GUI/Icons/ArcanePower/Energy/ArcanePower_EnergyTransferAdvanced_r40e49e2d4ecd.dds</Icon>
       <CubeSize>Large</CubeSize>
       <BlockTopology>TriangleMesh</BlockTopology>
-      <Model>Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyTransferAdvanced.mwm</Model>
+      <Model>Models/Cubes/large/Energy/ArcanePower_EnergyTransferAdvanced.mwm</Model>
       <BlockPairName>ArcanePower_EnergyTransferAdvanced_Pillar</BlockPairName>
       <EdgeType>Light</EdgeType>
       <BuildTimeSeconds>600</BuildTimeSeconds>
@@ -344,9 +344,9 @@ Does not add capacity. Duplicate transfer modules do not stack.</Description>
       </Components>
       <CriticalComponent Subtype="Computer" Index="0" />
       <BuildProgressModels>
-        <Model BuildPercentUpperBound="0.33" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyTransferAdvanced_BS1.mwm" />
-        <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyTransferAdvanced_BS2.mwm" />
-        <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyTransferAdvanced_BS3.mwm" />
+        <Model BuildPercentUpperBound="0.33" File="Models/Cubes/large/Energy/ArcanePower_EnergyTransferAdvanced_BS1.mwm" />
+        <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/Energy/ArcanePower_EnergyTransferAdvanced_BS2.mwm" />
+        <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Energy/ArcanePower_EnergyTransferAdvanced_BS3.mwm" />
       </BuildProgressModels>
       <MirroringY>Z</MirroringY>
       <MirroringZ>Y</MirroringZ>
@@ -385,7 +385,7 @@ Loss disables unsupported modules without deleting stored charge.</Description>
       <Icon>Textures/GUI/Icons/ArcanePower/Energy/ArcanePower_EnergyStabilizer_redef80a192ed.dds</Icon>
       <CubeSize>Large</CubeSize>
       <BlockTopology>TriangleMesh</BlockTopology>
-      <Model>Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyStabilizer.mwm</Model>
+      <Model>Models/Cubes/large/Energy/ArcanePower_EnergyStabilizer.mwm</Model>
       <BlockPairName>ArcanePower_EnergyStabilizer_Pillar</BlockPairName>
       <EdgeType>Light</EdgeType>
       <BuildTimeSeconds>60</BuildTimeSeconds>
@@ -410,9 +410,9 @@ Loss disables unsupported modules without deleting stored charge.</Description>
       </Components>
       <CriticalComponent Subtype="Computer" Index="0" />
       <BuildProgressModels>
-        <Model BuildPercentUpperBound="0.33" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyStabilizer_BS1.mwm" />
-        <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyStabilizer_BS2.mwm" />
-        <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyStabilizer_BS3.mwm" />
+        <Model BuildPercentUpperBound="0.33" File="Models/Cubes/large/Energy/ArcanePower_EnergyStabilizer_BS1.mwm" />
+        <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/Energy/ArcanePower_EnergyStabilizer_BS2.mwm" />
+        <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Energy/ArcanePower_EnergyStabilizer_BS3.mwm" />
       </BuildProgressModels>
       <MirroringY>Z</MirroringY>
       <MirroringZ>Y</MirroringZ>
@@ -451,7 +451,7 @@ Loss disables unsupported modules without deleting stored charge.</Description>
       <Icon>Textures/GUI/Icons/ArcanePower/Energy/ArcanePower_EnergyStabilizerAdvanced_r705e96fed837.dds</Icon>
       <CubeSize>Large</CubeSize>
       <BlockTopology>TriangleMesh</BlockTopology>
-      <Model>Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyStabilizerAdvanced.mwm</Model>
+      <Model>Models/Cubes/large/Energy/ArcanePower_EnergyStabilizerAdvanced.mwm</Model>
       <BlockPairName>ArcanePower_EnergyStabilizerAdvanced_Pillar</BlockPairName>
       <EdgeType>Light</EdgeType>
       <BuildTimeSeconds>600</BuildTimeSeconds>
@@ -476,9 +476,9 @@ Loss disables unsupported modules without deleting stored charge.</Description>
       </Components>
       <CriticalComponent Subtype="Computer" Index="0" />
       <BuildProgressModels>
-        <Model BuildPercentUpperBound="0.33" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyStabilizerAdvanced_BS1.mwm" />
-        <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyStabilizerAdvanced_BS2.mwm" />
-        <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/energy_d104fb55c4a2/ArcanePower_EnergyStabilizerAdvanced_BS3.mwm" />
+        <Model BuildPercentUpperBound="0.33" File="Models/Cubes/large/Energy/ArcanePower_EnergyStabilizerAdvanced_BS1.mwm" />
+        <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/Energy/ArcanePower_EnergyStabilizerAdvanced_BS2.mwm" />
+        <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/Energy/ArcanePower_EnergyStabilizerAdvanced_BS3.mwm" />
       </BuildProgressModels>
       <MirroringY>Z</MirroringY>
       <MirroringZ>Y</MirroringZ>

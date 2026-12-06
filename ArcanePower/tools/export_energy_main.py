@@ -15,7 +15,7 @@ import sys
 import tempfile
 import xml.etree.ElementTree as E
 
-from prepare_lab import ROOT, MOD, GAME, COLLISIONS, model_source, refresh_reactor_model, save
+from prepare_lab import ROOT, MOD, GAME, COLLISIONS, compact_models, model_source, refresh_reactor_model, save
 from prepare_energy_core import BLOCKS, refresh_models
 from package_release import resolve
 
@@ -82,7 +82,9 @@ def main(prototype=False, update=False):
                            check=True,cwd=cache,env=env,stdout=output,stderr=subprocess.STDOUT)
     log.write_text('')
     lod_stems=sorted(set(stems)-set(names))
-    if lod_stems:compile('ArcanePower_*_LOD?.fbx')
+    if lod_stems:
+        compile('ArcanePower_*_LOD?.fbx')
+        compact_models(staging/(stem+'.mwm') for stem in lod_stems)
     # Native LOD paths are mod-root relative (MyLODDescriptor), unlike subparts.
     # Immutable filenames prevent cached LODs surviving a fresh parent export.
     lod_variants={};lod_paths={}
@@ -102,6 +104,7 @@ def main(prototype=False, update=False):
     for stem in stems:
         path = staging/(stem+'.mwm')
         assert path.is_file() and path.stat().st_mtime >= (staging/(stem+'.fbx')).stat().st_mtime, 'Missing/stale native export: '+stem
+    compact_models(staging/(name+'.mwm') for name in names)
 
     rows = {}
     with tempfile.TemporaryDirectory(prefix='arcane-energy-export-probes-') as directory:

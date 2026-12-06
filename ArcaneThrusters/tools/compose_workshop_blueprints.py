@@ -1,4 +1,4 @@
-"""Typeset the Blender blueprint studies into Arcane Thrusters Workshop gallery plates.
+"""Typeset the Blender blueprint studies into Arcane Thrust Workshop gallery plates.
 
 Render the studies first with assets/render_workshop_blueprints.py.
 """
@@ -12,7 +12,7 @@ from workshop_plates import CYAN, GOLD, INK, MUTED, RULE, callout, grid, model, 
 
 SOURCE = ROOT / '.cache/workshop-blueprints'
 OUT = ROOT / 'workshop/images'
-PRODUCT = 'Arcane Thrusters'
+PRODUCT = 'Arcane Thrust'
 PLATES = [f'{i:02}' for i in range(1, 4)]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--plates', nargs='+', choices=PLATES, help='Rebuild only these plates.')

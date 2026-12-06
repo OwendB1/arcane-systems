@@ -7,8 +7,8 @@
   "contract_sha256": "4b96b6cf938ec04551734bec3624668132083cb826bd82956571fcb2d6a3219d",
   "runtime_pose_sha256": "b37f6eb64784d51ad1a5f15a88016d88fb22ba895cbf71fbdf4dd88760093ac8",
   "native_mesh_sha256": {
-    "Models/Cubes/large/Thermal/Isolation/ArcaneIsolationSeat.mwm": "8aee328047676568fa5d2428a6ab24b644f79e45bf20840d2d5e551f71a5b89f",
-    "Models/Cubes/large/Thermal/Isolation/ArcaneIsolationGate.mwm": "386656fa3baec74b3f50ae006e0efa34a3da0724123ae77fcaa1f833dcf7e6a3"
+    "Models/Cubes/large/Thermal/ArcaneIsolationSeat.mwm": "cfc736a9f628f64d9508abf7cca642bb352a0c7d28402b261d1943b1efcdf043",
+    "Models/Cubes/large/Thermal/ArcaneIsolationGate.mwm": "5e9a36c3e24919e5e5c5b193c64d0a3657ccd348be225c36c080ea0e5e9ff7e4"
   },
   "in_game_validation": "not_run"
 }

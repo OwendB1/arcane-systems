@@ -3,11 +3,13 @@ import hashlib
 import json
 import runpy
 from pathlib import Path
+import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
 from PIL import Image, ImageStat
 from check_block_catalog import check_catalog
 from check_reactor_roof import check as check_roof
+from prepare_lab import compact_models
 
 ROOT=Path(__file__).resolve().parents[1]
 MOD=ROOT/'src'
@@ -93,6 +95,14 @@ def main():
     model_folder=MOD/'Models/Cubes/large'
     actual_models={p.relative_to(MOD).as_posix() for p in model_folder.rglob('*') if p.is_file()}
     assert actual_models=={p for p in packaged if p.startswith('Models/Cubes/large/')},'Unused or missing loadable model exports'
+    assert all(len(Path(path).relative_to('Models/Cubes/large').parts)<=2 for path in actual_models), 'Nested runtime model export'
+    reactor=MOD/blocks['ArcanePower_Thermal_ReactorHousing'].findtext('Model')
+    with tempfile.TemporaryDirectory(prefix='arcane-compact-check-') as folder:
+        sample=Path(folder)/reactor.name
+        data=reactor.read_bytes()
+        sample.write_bytes(data+b'\0'*4096)
+        compact_models([sample])
+        assert sample.read_bytes()==data, 'Model compaction changed the native payload'
     assert set(files)<=set(packaged),'Release omitted a thermal main/weld model'
     assert set(isolation['native_mesh_sha256'])<=set(packaged),'Release omitted animated isolation valves'
     for path in files:

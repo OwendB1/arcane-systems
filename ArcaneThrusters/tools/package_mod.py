@@ -1,4 +1,4 @@
-"""Validate the SE definitions and build the Arcane Thrusters development package."""
+"""Validate the SE definitions and build the Arcane Thrust development package."""
 
 from pathlib import Path
 from tempfile import TemporaryDirectory

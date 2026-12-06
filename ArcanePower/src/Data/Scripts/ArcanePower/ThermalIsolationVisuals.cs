@@ -12,7 +12,7 @@ namespace ArcanePower
     // collision, inventory, save data or independently simulated fluid entities.
     internal sealed class ThermalIsolationVisuals
     {
-        internal const string Model = "Models/Cubes/large/Thermal/Isolation/ArcaneIsolationSeat.mwm";
+        internal const string Model = "Models/Cubes/large/Thermal/ArcaneIsolationSeat.mwm";
         private readonly MyEntity parent;
         private readonly MyEntitySubpart[] seats;
         private readonly double[] opening;

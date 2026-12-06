@@ -675,9 +675,9 @@ fuel/mode/dispatcher checks, 3,715 cooling-integrity checks and 56 cooling
 terminal/telemetry checks. The solution and SE compatibility/whitelist builds
 pass. Temporary test logs are pruned after recording these results.
 
-### Arcane Thrusters integration
+### Arcane Thrust integration
 
-Recovery chargers are the only Arcane Thrusters endpoint. Each attaches to one
+Recovery chargers are the only Arcane Thrust endpoint. Each attaches to one
 Brayton circuit through its duplex flange and stores circuit heat as plasma for
 any hydrogen thruster. Every charger follows one rule, applied after the circuit's
 coolers have rejected what they can:
@@ -695,7 +695,7 @@ returns more than offered, or a non-finite value, raises an accounting fault.
 Unused backlog returns to the circuit and unused live heat stays with the
 turbine. The status display reports backlog and live charging heat per circuit,
 with the electricity forgone. The exchange rate into thrust belongs to Arcane
-Thrusters: 1 MJ per litre of plasma, returned at 2 MN per GW.
+Thrust: 1 MJ per litre of plasma, returned at 2 MN per GW.
 `tools/check_propulsion_allocation.py` runs the production rule against
-doubles. [Thrusters integration and older flight
+doubles. [Arcane Thrust integration and older flight
 measurements](../ArcaneThrusters/README.md#integration-with-arcane-power)

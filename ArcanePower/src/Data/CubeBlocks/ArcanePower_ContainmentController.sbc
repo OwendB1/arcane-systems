@@ -19,7 +19,7 @@ Two rings / 1x tile deployment speed.
       <BlockTopology>TriangleMesh</BlockTopology>
       <Size x="1" y="1" z="1" />
       <ModelOffset x="0" y="0" z="0" />
-      <Model>Models/Cubes/large/reactor_1f5ea788d1ef/ArcanePower_ContainmentController.mwm</Model>
+      <Model>Models/Cubes/large/Reactor/ArcanePower_ContainmentController.mwm</Model>
       <Components>
         <Component Subtype="SteelPlate" Count="240" />
         <Component Subtype="Construction" Count="150" />
@@ -64,9 +64,9 @@ Two rings / 1x tile deployment speed.
       <MirroringY>Z</MirroringY>
       <MirroringZ>Y</MirroringZ>
       <BuildProgressModels>
-        <Model BuildPercentUpperBound="0.33" File="Models/Cubes/large/ArcanePower_ContainmentController_BS1_ra1007c695e05.mwm" />
-        <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/ArcanePower_ContainmentController_BS2_r9b5be5d2da21.mwm" />
-        <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/ArcanePower_ContainmentController_BS3_rc29e9eb1bb19.mwm" />
+        <Model BuildPercentUpperBound="0.33" File="Models/Cubes/large/ArcanePower_ContainmentController_BS1_rcb4c61d5332b.mwm" />
+        <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/ArcanePower_ContainmentController_BS2_r5d40a73f1488.mwm" />
+        <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/ArcanePower_ContainmentController_BS3_rac31261f3422.mwm" />
       </BuildProgressModels>
     </Definition>
     <Definition xsi:type="MyObjectBuilder_UpgradeModuleDefinition">
@@ -91,7 +91,7 @@ Supports all fuels.</Description>
       <BlockTopology>TriangleMesh</BlockTopology>
       <Size x="1" y="1" z="1" />
       <ModelOffset x="0" y="0" z="0" />
-      <Model>Models/Cubes/large/reactor_1f5ea788d1ef/ArcanePower_AdvancedContainmentController.mwm</Model>
+      <Model>Models/Cubes/large/Reactor/ArcanePower_AdvancedContainmentController.mwm</Model>
       <Components>
         <Component Subtype="SteelPlate" Count="480" />
         <Component Subtype="Construction" Count="300" />
@@ -136,9 +136,9 @@ Supports all fuels.</Description>
       <MirroringY>Z</MirroringY>
       <MirroringZ>Y</MirroringZ>
       <BuildProgressModels>
-        <Model BuildPercentUpperBound="0.33" File="Models/Cubes/large/ArcanePower_AdvancedContainmentController_BS1_r0952d4f25e1e.mwm" />
-        <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/ArcanePower_AdvancedContainmentController_BS2_rb27aecc294e9.mwm" />
-        <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/ArcanePower_AdvancedContainmentController_BS3_r4e2060312696.mwm" />
+        <Model BuildPercentUpperBound="0.33" File="Models/Cubes/large/ArcanePower_AdvancedContainmentController_BS1_rb6fc4bc4634c.mwm" />
+        <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/ArcanePower_AdvancedContainmentController_BS2_rdfde29a5746b.mwm" />
+        <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/ArcanePower_AdvancedContainmentController_BS3_rd922e9995e5d.mwm" />
       </BuildProgressModels>
     </Definition>
   </CubeBlocks>

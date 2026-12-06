@@ -1,4 +1,4 @@
-"""Recompile plasma with fresh texture/model cache keys after a material export."""
+"""Recompile plasma with fresh texture cache keys after a material export."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -13,7 +13,7 @@ from texture_conversion import SETUP, ENV, win
 
 
 def main(refresh_cache=False):
-    # Explicit refresh also changes paths when the asset bytes are unchanged.
+    # Explicit refresh also changes texture paths when the DDS bytes are unchanged.
     cache_key = uuid.uuid4().bytes if refresh_cache else b''
     textures = MOD/'Textures/Models/ArcanePower'
     # Preserve the selected original dark DDS packing. Re-converting the PNGs
@@ -59,5 +59,5 @@ def main(refresh_cache=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--refresh-cache', action='store_true',
-                        help='Force fresh model and plasma texture paths even without asset changes')
+                        help='Force fresh plasma texture paths even when DDS maps are unchanged')
     main(parser.parse_args().refresh_cache)

@@ -13,10 +13,12 @@ import shutil
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
-from prepare_lab import ROOT, MOD, GAME, XSI, REACTOR_TEMPLATE, save, set_text, hardware_components, write_block_menu
+from prepare_lab import (ROOT, MOD, GAME, XSI, LARGE_MODELS, REACTOR_TEMPLATE, compact_models,
+                         compile_model_probe, install_model_family, save, set_text, hardware_components, write_block_menu)
 from package_release import resolve
 
-STAGING=MOD/'Models/Cubes/large/.thermal-stage'
+STAGING=MOD/LARGE_MODELS/'.thermal-stage'
+THERMAL_MODELS=LARGE_MODELS/'Thermal'
 OUT=ROOT/'validation/thermal-models'
 SETUP=Path.home()/'.local/share/blender-se1-setup'
 ENV={**os.environ,'WINEDEBUG':'-all','WINEPREFIX':str(SETUP/'wineprefix')}
@@ -29,35 +31,13 @@ def digest(path):
 
 
 def refresh_shared_subparts(replacements):
-    """Repackage inherited prototype subparts without recompiling thermal mains."""
-    path=MOD/'Data/CubeBlocks/ArcanePower_Thermal.sbc'
-    tree=ET.parse(path)
-    families={}
-    for node in tree.iter('Model'):
-        if not node.text or not node.text.strip().endswith('.mwm'):continue
-        parent=(MOD/node.text.strip()).parent
-        changed={name:source for name,source in replacements.items()
-                 if (parent/name).is_file() and digest(parent/name)!=digest(source)}
-        if changed:families.setdefault(parent,{}).update(changed)
-    for parent,changed in families.items():
-        bundle={p.name:changed.get(p.name,p) for p in parent.glob('*.mwm')}
-        stamp=hashlib.sha256(b''.join(name.encode()+source.read_bytes()
-                                    for name,source in sorted(bundle.items()))).hexdigest()[:12]
-        target=MOD/'Models/Cubes/large/Thermal'/('thermal_'+stamp)
-        target.mkdir(parents=True,exist_ok=True)
-        for name,source in bundle.items():
-            destination=target/name
-            if destination.exists():assert digest(destination)==digest(source),'Immutable thermal path collision'
-            else:shutil.copy2(source,destination)
-        before=parent.relative_to(MOD).as_posix()+'/'
-        after=target.relative_to(MOD).as_posix()+'/'
-        for node in tree.iter():
-            if node.text and node.text.startswith(before):node.text=after+node.text[len(before):]
-            for key,value in node.attrib.items():
-                if value.startswith(before):node.set(key,after+value[len(before):])
-        print('Refreshed shared thermal subparts:',', '.join(sorted(changed)),after)
-    if families:save(tree.getroot(),path)
-    return len(families)
+    """Refresh inherited prototype subparts alongside their thermal mains."""
+    folder=MOD/THERMAL_MODELS
+    changed={name:source for name,source in replacements.items()
+             if (folder/name).is_file() and digest(folder/name)!=digest(source)}
+    if changed:
+        install_model_family(folder,changed)
+        print('Refreshed shared thermal subparts:',', '.join(sorted(changed)))
 
 
 def manifest(additions=False):
@@ -101,11 +81,7 @@ def compile_all(additions=False):
 
 
 def probe_exe(folder=STAGING):
-    exe=folder/'EnergyModelProbe.exe'
-    subprocess.run(['mcs','-out:'+str(exe),'-r:/usr/lib/mono/4.5/Facades/netstandard.dll',
-                    *['-r:'+str(GAME/'Bin64'/(n+'.dll')) for n in ('VRage.Render','VRage.Math','VRage.Library')],
-                    str(ROOT/'tools/EnergyModelProbe.cs')],check=True)
-    return exe
+    return compile_model_probe(folder)
 
 
 def probe(exe,path,count,collision=None):
@@ -463,11 +439,12 @@ def install(additions=False):
     if previous:assert previous['status']=='passed'
     lods={};native={};compiled={}
     highlights={}
-    lod_folder=MOD/'Models/Cubes/large/Thermal/LOD'
+    target=MOD/THERMAL_MODELS
+    compact_models((STAGING/(stem+'.mwm') for stem in rows), exe)
     for stem,row in rows.items():
         if row['type']!='lod':continue
         path=STAGING/(stem+'.mwm')
-        lods[stem]=lod_folder/(stem+'_r'+digest(path)[:12]+'.mwm')
+        lods[stem]=target/(stem+'_r'+digest(path)[:12]+'.mwm')
     for stem,row in rows.items():
         path=STAGING/(stem+'.mwm')
         references=[(key,value) for key,value in rows.items() if value['type']=='lod' and value['reference']==stem]
@@ -553,25 +530,20 @@ def install(additions=False):
             source=next((folder/relative for folder in (STAGING,inherited.parent,MOD/'Models/Cubes/large') if (folder/relative).is_file()),None)
             assert source is not None,('Missing native subpart dependency',file,path)
             bundle[key]=source;pending.append(source)
-    stamp=hashlib.sha256(b''.join(key.encode()+path.read_bytes() for key,path in sorted(bundle.items()))).hexdigest()[:12]
-    revision=Path('Models/Cubes/large/Thermal')/('thermal_'+stamp)
-    target=MOD/revision;target.mkdir(parents=True,exist_ok=True);lod_folder.mkdir(parents=True,exist_ok=True)
+    inherited_count=len(bundle)-sum(r['type']!='lod' for r in rows.values())
     for stem,path in lods.items():
         source=STAGING/(stem+'.mwm')
         if path.exists():assert digest(path)==digest(source),'Immutable LOD path collision'
-        else:shutil.copy2(source,path)
-    for key,source in bundle.items():
-        destination=target/key;destination.parent.mkdir(parents=True,exist_ok=True)
-        if destination.exists():assert digest(destination)==digest(source),'Immutable model path collision'
-        else:shutil.copy2(source,destination)
-    definitions(models,mains,revision,additions)
+        else:bundle[path.name]=source
+    install_model_family(target,bundle)
+    definitions(models,mains,THERMAL_MODELS,additions)
     if previous:compiled={**previous['native_models'],**compiled}
     retired=['APT_'+CONTRACT['subtype'](name).removeprefix('ArcanePower_Thermal_')+'_' for name in CONTRACT['RETIRED']]
     compiled={stem:row for stem,row in compiled.items() if not any(stem.startswith(prefix) for prefix in retired)}
-    report={'status':'passed','revision':revision.as_posix(),'blocks':len(CONTRACT['PLAYABLE']),'native_meshes':len(compiled),
+    report={'status':'passed','revision':THERMAL_MODELS.as_posix(),'blocks':len(CONTRACT['PLAYABLE']),'native_meshes':len(compiled),
             'construction_models':sum(r['type']=='bs' for r in compiled.values()),
             'lod_models':sum(r['type']=='lod' for r in compiled.values()),
-            'native_models':compiled,'external_native_subparts':previous['external_native_subparts'] if previous else len(bundle)-sum(r['type']!='lod' for r in rows.values()),
+            'native_models':compiled,'external_native_subparts':previous['external_native_subparts'] if previous else inherited_count,
             'inventory_highlights':{k:v for k,v in highlights.items() if k.startswith('detector_conveyor_')} or (previous['inventory_highlights'] if previous else {}),
             'control_panel_highlights':{k:v for k,v in highlights.items() if k.startswith('detector_terminal_control')} or (previous.get('control_panel_highlights',{}) if previous else {}),
             'physics':'Reactor uses ten flat hulls: unchanged deck/roof, four glass quadrants and four fitted pillars; radiator axial docks retain stacking clearance; rotating panel faces and frames have native subpart hulls',
@@ -580,7 +552,7 @@ def install(additions=False):
     trim_native_manifest(report)
     (OUT/'native-export.json').write_text(json.dumps(report,indent=2)+'\n')
     subprocess.run([sys.executable,str(ROOT/'tools/check_native_thermal_motion.py')],check=True)
-    print('Installed',len(mains),'thermal blocks;',len(rows),'validated native meshes at',revision,flush=True)
+    print('Installed',len(mains),'thermal blocks;',len(rows),'validated native meshes at',THERMAL_MODELS,flush=True)
 
 
 if __name__=='__main__':

@@ -14,7 +14,7 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
-from prepare_lab import ROOT, GAME, MOD, save
+from prepare_lab import ROOT, GAME, MOD, compile_model_probe, install_model_family
 
 
 def build(pillars):
@@ -54,40 +54,26 @@ def install():
     native_env = {**os.environ, 'MONO_PATH': str(GAME/'Bin64')}
     with tempfile.TemporaryDirectory(prefix='arcane-reactor-model-') as directory:
         work = Path(directory)
-        bundle = work/'models'
-        shutil.copytree(old, bundle)
-        probe = work/'ModelProbe.exe'
-        subprocess.run(['mcs', '-out:'+str(probe), '-r:/usr/lib/mono/4.5/Facades/netstandard.dll',
-                        *['-r:'+str(GAME/'Bin64'/(name+'.dll')) for name in ('VRage.Render','VRage.Math','VRage.Library')],
-                        str(ROOT/'tools/EnergyModelProbe.cs')], check=True)
+        probe = compile_model_probe(work)
+        patched = {}
         for node in models:
             path = MOD/(node.text if node.tag == 'Model' and not node.attrib else node.get('File'))
             assert path.parent == old, 'Reactor main and stages must share their native bundle'
             collision = ROOT/'assets/collisions/Cubes/large/Thermal'/(path.stem+'.hkt')
-            target = bundle/path.name
+            target = work/path.name
             subprocess.run(['mono', str(probe), '--set-collision', str(path), str(target), str(collision)],
                            env=native_env, check=True)
             row = report['native_models'][path.stem]
             subprocess.run(['mono', str(probe), str(target), str(row['triangles']), str(collision), str(path)],
                            env=native_env, check=True, stdout=subprocess.DEVNULL)
             row['sha256'] = hashlib.sha256(target.read_bytes()).hexdigest()
-        stamp = hashlib.sha256(b''.join(p.name.encode()+p.read_bytes() for p in sorted(bundle.iterdir()))).hexdigest()[:12]
-        revision = old.parent/('thermal_'+stamp)
-        if revision.exists():
-            assert {p.name:p.read_bytes() for p in revision.iterdir()} == {p.name:p.read_bytes() for p in bundle.iterdir()}
-        else:
-            shutil.copytree(bundle, revision)
-        for node in models:
-            if node.attrib:
-                node.set('File', (revision/Path(node.get('File')).name).relative_to(MOD).as_posix())
-            else:
-                node.text = (revision/Path(node.text).name).relative_to(MOD).as_posix()
-        save(tree.getroot(), definition)
-        report['revision'] = revision.relative_to(MOD).as_posix()
+            patched[path.name] = target
+        install_model_family(old, patched)
+        report['revision'] = old.relative_to(MOD).as_posix()
         report['physics'] = 'Ten flat reactor hulls: unchanged deck/roof and four pillars, four convex glass quadrants; SE model and grid shape counts agree'
         report['game_reloaded'] = False
         report_path.write_text(json.dumps(report, indent=2)+'\n')
-    print('Installed collision-only reactor revision', revision.name)
+    print('Installed collision-only reactor update in', old.name)
 
 
 if __name__ == '__main__':

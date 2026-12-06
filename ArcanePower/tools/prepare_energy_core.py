@@ -1,10 +1,12 @@
 """Connect the exported storage family, native batteries and construction models."""
 import hashlib
 from pathlib import Path
-import shutil
 import sys
 import xml.etree.ElementTree as E
-from prepare_lab import MOD, save, set_text, XSI, model_source, write_block_menu
+from prepare_lab import LARGE_MODELS, MOD, install_model_family, save, set_text, XSI, model_source, write_block_menu
+
+ENERGY_MODELS = LARGE_MODELS/'Energy'
+LEGACY_ENERGY_MODELS = LARGE_MODELS/'EnergyLegacy'
 
 BLOCKS = {
  'ArcanePower_EnergyCore': ('Arcane Energy Core',1000,1),
@@ -43,21 +45,19 @@ def refresh_icons():
   if p.relative_to(MOD).as_posix() not in referenced:p.unlink()
 
 
-def model_revision():
- folder=MOD/'Models/Cubes/large'
+def install_energy_models():
  # Reuse the exact reactor hoops, including their original UVs/materials.
  files=[model_source(name) for name in ('ArcanePower_EnergyRotor','ArcanePower_EnergyFan','ArcanePower_Ring3','ArcanePower_Ring4')]
  for name in BLOCKS:
   files += [model_source(name+suffix) for suffix in ('','_BS1','_BS2','_BS3')]
- digest=hashlib.sha256(b''.join(p.name.encode()+p.read_bytes() for p in files)).hexdigest()[:12]
- revision=folder/('energy_'+digest);revision.mkdir(exist_ok=True)
- for p in files:shutil.copy2(p,revision/p.name)
- return revision
+ folder=MOD/ENERGY_MODELS
+ install_model_family(folder, {source.name:source for source in files})
+ return folder
 
 
 def refresh_models():
  """Wire a new export without regenerating balance or other block settings."""
- revision=model_revision()
+ revision=install_energy_models()
  path=MOD/'Data/CubeBlocks/ArcanePower_EnergyCore.sbc'
  tree=E.parse(path)
  for block in tree.findall('CubeBlocks/Definition'):
@@ -124,7 +124,7 @@ def description(name):
 
 
 def main():
- revision=model_revision()
+ revision=install_energy_models()
  root=E.Element('Definitions');blocks=E.SubElement(root,'CubeBlocks')
  for name,(label,capacity,multiplier) in BLOCKS.items():
   core=name=='ArcanePower_EnergyCore'

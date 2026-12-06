@@ -3,11 +3,12 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 
-from prepare_lab import BUILD_BLOCKS, MOD, ROOT, GAME, COLLISIONS, model_source
+from prepare_lab import BUILD_BLOCKS, MOD, ROOT, GAME, COLLISIONS, compact_models, model_source
 
 game = GAME/'Bin64'
 folder = MOD/'Models/Cubes/large'
@@ -19,6 +20,14 @@ with tempfile.TemporaryDirectory(prefix='arcane-stages-') as tmp:
     subprocess.run(['mcs','-out:'+str(probe),'-r:/usr/lib/mono/4.5/Facades/netstandard.dll',
                     *['-r:'+str(game/(name+'.dll')) for name in ('VRage.Render','VRage.Math','VRage.Library')],
                     str(ROOT/'tools/ConstructionModelProbe.cs')],check=True)
+    baselines = {}
+    for name in BUILD_BLOCKS:
+        if name == 'ArcanePower_ReactorPrototype':continue
+        for stage in range(1,4):
+            stem = name+'_BS'+str(stage)
+            baselines[stem] = Path(tmp)/(stem+'.mwm')
+            shutil.copy2(model_source(stem), baselines[stem])
+    compact_models(baselines.values())
     for name, filename in BUILD_BLOCKS.items():
         if name=='ArcanePower_ReactorPrototype':continue  # Archived authoring design.
         definitions = ET.parse(MOD/'Data/CubeBlocks'/filename)
@@ -27,7 +36,7 @@ with tempfile.TemporaryDirectory(prefix='arcane-stages-') as tmp:
         assert [n.get('BuildPercentUpperBound') for n in stages] == ['0.33','0.67','1.00']
         collision = COLLISIONS/('ArcanePower_ContainmentController.hkt' if 'Advanced' in name else name+'.hkt')
         for stage, node in enumerate(stages,1):
-            canonical = model_source(name+'_BS'+str(stage))
+            canonical = baselines[name+'_BS'+str(stage)]
             delivered = MOD/node.get('File')
             data = delivered.read_bytes()
             digest = hashlib.sha256(data).hexdigest()

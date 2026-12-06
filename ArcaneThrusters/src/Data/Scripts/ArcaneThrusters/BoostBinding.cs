@@ -107,7 +107,7 @@ namespace ArcaneThrusters
                 prompted = true;
                 promptOpen = true;
                 Save();
-                MyAPIGateway.Utilities.ShowMissionScreen("Arcane Thrusters", "", "Gamepad detected",
+                MyAPIGateway.Utilities.ShowMissionScreen("Arcane Thrust", "", "Gamepad detected",
                     "Plasma boost needs a gamepad button. Choose Bind, then press the button or trigger you want "
                     + "within 10 seconds. That input keeps its normal game action, so pick one you do not use in ships, "
                     + "such as a D-pad direction or a stick press.\n\nChange it later with " + Command + " bind, "
@@ -171,7 +171,7 @@ namespace ArcaneThrusters
         {
             capturing = false;
             string saved = Save() ? "" : " Could not save; it applies only this session.";
-            MyAPIGateway.Utilities.ShowMessage("Arcane Thrusters", message + saved + " Current: " + Describe() + ".");
+            MyAPIGateway.Utilities.ShowMessage("Arcane Thrust", message + saved + " Current: " + Describe() + ".");
         }
 
         internal static void Chat(string message, ref bool sendToOthers)
@@ -186,7 +186,7 @@ namespace ArcaneThrusters
                 key = MyKeys.None; button = MyJoystickButtonsEnum.None; axis = MyJoystickAxesEnum.None;
                 Finish("Plasma boost binding reset.");
             }
-            else MyAPIGateway.Utilities.ShowMessage("Arcane Thrusters", "Plasma boost: " + Describe()
+            else MyAPIGateway.Utilities.ShowMessage("Arcane Thrust", "Plasma boost: " + Describe()
                 + ". " + Command + " bind records a key, gamepad button or trigger; " + Command + " reset restores Sprint.");
         }
     }

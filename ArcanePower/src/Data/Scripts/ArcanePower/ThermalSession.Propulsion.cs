@@ -16,7 +16,7 @@ namespace ArcanePower
         private static readonly ThermalModel Charger = Socket(ChargerSubtype, new Vector3I(3, 1, 1),
             new Vector3(3.75f, 0, 0), Vector3.Right);
 
-        // Reactor heat reaches Arcane Thrusters only through recovery chargers,
+        // Reactor heat reaches Arcane Thrust only through recovery chargers,
         // which store it as plasma for any hydrogen thruster. The construction
         // guide resolves the same socket, so it can place and check chargers.
         internal static ThermalModel ModelFor(string subtype)

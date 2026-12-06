@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 
-from prepare_lab import BUILD_BLOCKS, MOD, ROOT, GAME, REACTOR_TEMPLATE, COLLISIONS, model_source, refresh_build_stages
+from prepare_lab import BUILD_BLOCKS, MOD, ROOT, GAME, REACTOR_TEMPLATE, COLLISIONS, compact_models, model_source, refresh_build_stages
 from prepare_energy_core import BLOCKS as ENERGY_BLOCKS, refresh_models
 from export_energy_main import digest, settings
 from package_release import resolve
@@ -30,6 +30,7 @@ def compile_models(blocks,folder):
         for stage in range(1,4):
             output=folder/(name+'_BS'+str(stage)+'.mwm')
             if not output.is_file() or output.stat().st_mtime<max(output.with_suffix(ext).stat().st_mtime for ext in ('.fbx','.xml')):raise RuntimeError('Missing or stale compiled stage: '+str(output))
+    compact_models(folder/(name+'_BS'+str(stage)+'.mwm') for name in blocks for stage in range(1,4))
 
 
 def install_stages(staging,blocks,energy=True):

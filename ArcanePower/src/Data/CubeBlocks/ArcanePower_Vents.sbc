@@ -25,7 +25,7 @@ Security mode selects shutdown or warning on vent loss after startup.</Descripti
       <BlockTopology>TriangleMesh</BlockTopology>
       <Size x="3" y="1" z="3" />
       <ModelOffset x="0" y="0" z="0" />
-      <Model>Models/Cubes/large/ArcanePower_VentDuct_rcf0ff5ab2e90.mwm</Model>
+      <Model>Models/Cubes/large/ArcanePower_VentDuct_r00f14d16ba4e.mwm</Model>
       <Components>
         <Component Subtype="SteelPlate" Count="180" />
         <Component Subtype="InteriorPlate" Count="40" />
@@ -66,9 +66,9 @@ Security mode selects shutdown or warning on vent loss after startup.</Descripti
       </MountPoints>
       <MirroringY>X</MirroringY>
       <BuildProgressModels>
-        <Model BuildPercentUpperBound="0.33" File="Models/Cubes/large/ArcanePower_VentDuct_BS1_r817e57c65e59.mwm" />
-        <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/ArcanePower_VentDuct_BS2_r769173503605.mwm" />
-        <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/ArcanePower_VentDuct_BS3_r987d2d095ef8.mwm" />
+        <Model BuildPercentUpperBound="0.33" File="Models/Cubes/large/ArcanePower_VentDuct_BS1_rd72685024032.mwm" />
+        <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/ArcanePower_VentDuct_BS2_r4c90208b3539.mwm" />
+        <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/ArcanePower_VentDuct_BS3_rffee83990fb5.mwm" />
       </BuildProgressModels>
     </Definition>
     <Definition>
@@ -95,7 +95,7 @@ Security mode selects shutdown or warning on vent loss after startup.</Descripti
       <BlockTopology>TriangleMesh</BlockTopology>
       <Size x="3" y="1" z="3" />
       <ModelOffset x="0" y="0" z="0" />
-      <Model>Models/Cubes/large/ArcanePower_VentOutlet_rb5ecb9ffc695.mwm</Model>
+      <Model>Models/Cubes/large/ArcanePower_VentOutlet_r098c33548cb6.mwm</Model>
       <Components>
         <Component Subtype="SteelPlate" Count="280" />
         <Component Subtype="InteriorPlate" Count="60" />
@@ -136,9 +136,9 @@ Security mode selects shutdown or warning on vent loss after startup.</Descripti
       </MountPoints>
       <MirroringY>X</MirroringY>
       <BuildProgressModels>
-        <Model BuildPercentUpperBound="0.33" File="Models/Cubes/large/ArcanePower_VentOutlet_BS1_r212b774d0871.mwm" />
-        <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/ArcanePower_VentOutlet_BS2_rf13572141826.mwm" />
-        <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/ArcanePower_VentOutlet_BS3_rf7bdac8c2f29.mwm" />
+        <Model BuildPercentUpperBound="0.33" File="Models/Cubes/large/ArcanePower_VentOutlet_BS1_r6c63fbbc3a49.mwm" />
+        <Model BuildPercentUpperBound="0.67" File="Models/Cubes/large/ArcanePower_VentOutlet_BS2_redc31b1fb2d8.mwm" />
+        <Model BuildPercentUpperBound="1.00" File="Models/Cubes/large/ArcanePower_VentOutlet_BS3_rfcdfef8d4e51.mwm" />
       </BuildProgressModels>
     </Definition>
   </CubeBlocks>
