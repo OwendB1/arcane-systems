@@ -141,6 +141,33 @@ namespace ShipCoreFramework
         [XmlElement("UniqueName")]
         public string UniqueName = string.Empty;
 
+        // Short label WC Radar shows after a contact's faction tag. Radar keeps 8 characters.
+        [XmlElement("RadarTag")]
+        public string RadarTag = string.Empty;
+
+        [XmlIgnore]
+        private string _resolvedRadarTag;
+
+        // RadarTag, or the first word of UniqueName (falling back to SubtypeId) when unset.
+        [XmlIgnore]
+        internal string ResolvedRadarTag
+        {
+            get
+            {
+                if (_resolvedRadarTag != null) return _resolvedRadarTag;
+                var tag = (RadarTag ?? string.Empty).Trim();
+                if (tag.Length == 0)
+                {
+                    tag = (UniqueName ?? string.Empty).Trim();
+                    if (tag.Length == 0) tag = (SubtypeId ?? string.Empty).Trim();
+                    var space = tag.IndexOf(' ');
+                    if (space > 0) tag = tag.Substring(0, space);
+                }
+                _resolvedRadarTag = tag;
+                return tag;
+            }
+        }
+
         [XmlElement("MaxBackupCores")]
         public int MaxBackupCores = -1;
 

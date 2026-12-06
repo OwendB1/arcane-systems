@@ -214,6 +214,7 @@ The no-core file and normal core files use the same schema. Manifest groups and 
 | --- | --- | --- | --- |
 | `SubtypeId` | `string` | Block subtype ID for this core. | Required for normal cores. |
 | `UniqueName` | `string` | Friendly/config name for this core. | Used by commands, selection, and some UI. |
+| `RadarTag` | `string` | Short label WC Radar shows after a contact's faction tag (`ABC FRG - Ship Name`). | Optional. Radar keeps 8 characters. Empty uses the first word of `UniqueName`. Grids without a core use the selected No Core profile's tag. |
 | `MaxBackupCores` | `int` | Max backup cores allowed in the same logical group. | Intended as extra cores beyond the active main core. Use negative to disable. |
 | `ForceBroadCast` | `bool` | Requires beacon-based broadcasting for the core. | Missing or broken beacon becomes a punishment gate. |
 | `ForceBroadCastRange` | `float` | Beacon radius forced onto tracked beacons. | Used when `ForceBroadCast=true`. |
