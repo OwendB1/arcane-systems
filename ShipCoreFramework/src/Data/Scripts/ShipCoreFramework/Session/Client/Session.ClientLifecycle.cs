@@ -17,11 +17,13 @@ namespace ShipCoreFramework
             }
 
             MyAPIGateway.Utilities.MessageEnteredSender += Commands.OnChatCommand;
+            WcRadarTags.Load();
         }
 
         private static void UnloadClientData()
         {
             MyAPIGateway.Utilities.MessageEnteredSender -= Commands.OnChatCommand;
+            WcRadarTags.Unload();
             ResetTerminalGridCloseGuard();
             RevertHighResolutionLcdDefinitions();
             CoreTerminalControls.Unregister();
