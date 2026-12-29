@@ -635,6 +635,8 @@ namespace ShipCoreFramework
         [XmlElement("Segment")]
         public FrictionCurveSegment[] Segments = Array.Empty<FrictionCurveSegment>();
 
+        [XmlIgnore] internal volatile SpeedEnforcement.ResolvedFrictionCurve Resolved;
+
         public bool HasSegments()
         {
             if (Segments == null) return false;

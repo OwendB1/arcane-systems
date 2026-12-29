@@ -41,7 +41,9 @@ namespace ShipCoreFramework
 
             var upgradeModuleComponent = new UpgradeModuleComponent(groupComponent);
             if (!upgradeModuleComponent.Init(block)) return;
-            if (!_upgradeModuleDictionary.TryAdd(block, upgradeModuleComponent))
+            if (_upgradeModuleDictionary.TryAdd(block, upgradeModuleComponent))
+                groupComponent.MarkUpgradeModuleSetChanged();
+            else
                 upgradeModuleComponent.Clean();
         }
 

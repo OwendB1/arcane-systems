@@ -24,18 +24,44 @@ namespace ShipCoreFramework
             new ConcurrentDictionary<long, AtmosphereDensitySample>();
         private static int _nextRuntimeSampleCleanupTick;
 
+        // A batch runs every tick and its contexts are large structs, so growing a new buffer each
+        // time was the largest source of garbage in the framework. Batches are reused instead; a new
+        // one is only created while earlier ones still wait for the game thread.
+        private static readonly ConcurrentQueue<EnforcementBatch> IdleBatches = new ConcurrentQueue<EnforcementBatch>();
+
         internal sealed class EnforcementBatch
         {
-            private readonly ConcurrentQueue<SpeedLimitContext> _contexts = new ConcurrentQueue<SpeedLimitContext>();
+            private readonly List<SpeedLimitContext> _contexts = new List<SpeedLimitContext>();
 
+            internal int Count => _contexts.Count;
+
+            // Filled by a parallel loop; read only after that loop has finished.
             internal void Enqueue(SpeedLimitContext context)
             {
-                _contexts.Enqueue(context);
+                lock (_contexts)
+                    _contexts.Add(context);
             }
 
-            internal bool TryDequeue(out SpeedLimitContext context)
+            internal void EnforceOnGameThread()
             {
-                return _contexts.TryDequeue(out context);
+                for (int i = 0; i < _contexts.Count; i++)
+                {
+                    try
+                    {
+                        EnforceContextOnGameThread(_contexts[i]);
+                    }
+                    catch
+                    {
+                        // ignore
+                    }
+                }
+            }
+
+            internal void Recycle()
+            {
+                // Clearing also drops the references to groups and grids.
+                _contexts.Clear();
+                IdleBatches.Enqueue(this);
             }
         }
 
@@ -80,6 +106,15 @@ namespace ShipCoreFramework
             internal float EndDeceleration;
         }
 
+        // Immutable once published, because parallel batches read it without a lock.
+        internal sealed class ResolvedFrictionCurve
+        {
+            internal FrictionCurveSegment[] Source;
+            internal float MaxSpeed;
+            internal FrictionSpeedValueMode Mode;
+            internal FrictionCurveSegmentRuntime[] Segments;
+        }
+
         private struct SpeedSample
         {
             internal int Tick;
@@ -94,7 +129,8 @@ namespace ShipCoreFramework
 
         internal static EnforcementBatch CreateBatch()
         {
-            return new EnforcementBatch();
+            EnforcementBatch batch;
+            return IdleBatches.TryDequeue(out batch) ? batch : new EnforcementBatch();
         }
 
         internal static void CacheSpeedRampDownStep(float speedRampDownPercentage)
@@ -113,26 +149,16 @@ namespace ShipCoreFramework
         {
             if (!Session.IsServer || batch == null) return;
 
-            var contexts = new List<SpeedLimitContext>();
-            SpeedLimitContext context;
-            while (batch.TryDequeue(out context))
-                contexts.Add(context);
-
-            if (contexts.Count == 0) return;
+            if (batch.Count == 0)
+            {
+                batch.Recycle();
+                return;
+            }
 
             MyAPIGateway.Utilities.InvokeOnGameThread(() =>
             {
-                foreach (var speedContext in contexts)
-                {
-                    try
-                    {
-                        EnforceContextOnGameThread(speedContext);
-                    }
-                    catch
-                    {
-                        // ignore
-                    }
-                }
+                batch.EnforceOnGameThread();
+                batch.Recycle();
             });
         }
 
@@ -343,9 +369,21 @@ namespace ShipCoreFramework
         private static bool TryCreateRuntimeCurveSegments(FrictionCurve curve,
             out FrictionCurveSegmentRuntime[] runtimeSegments)
         {
-            runtimeSegments = new FrictionCurveSegmentRuntime[0];
+            runtimeSegments = Array.Empty<FrictionCurveSegmentRuntime>();
             if (curve?.Segments == null || curve.Segments.Length == 0)
                 return false;
+
+            // Curves only change by being replaced, so every tick would resolve the same segments.
+            // The array is shared between contexts and must not be written to.
+            float maxSpeed = Session.Config.MaxPossibleSpeedMetersPerSecond;
+            FrictionSpeedValueMode mode = Session.Config.FrictionSpeedValueMode;
+            ResolvedFrictionCurve resolved = curve.Resolved;
+            if (resolved != null && ReferenceEquals(resolved.Source, curve.Segments) &&
+                resolved.MaxSpeed == maxSpeed && resolved.Mode == mode)
+            {
+                runtimeSegments = resolved.Segments;
+                return runtimeSegments.Length > 0;
+            }
 
             var segments = new List<FrictionCurveSegmentRuntime>();
             for (var i = 0; i < curve.Segments.Length; i++)
@@ -378,6 +416,13 @@ namespace ShipCoreFramework
             }
 
             runtimeSegments = segments.ToArray();
+            curve.Resolved = new ResolvedFrictionCurve
+            {
+                Source = curve.Segments,
+                MaxSpeed = maxSpeed,
+                Mode = mode,
+                Segments = runtimeSegments
+            };
             return runtimeSegments.Length > 0;
         }
 

@@ -5,6 +5,7 @@ using System.Linq;
 using Sandbox.ModAPI;
 using VRage.Game;
 using VRage.Game.ModAPI;
+using MyCubeGrid = Sandbox.Game.Entities.MyCubeGrid;
 
 namespace ShipCoreFramework
 {
@@ -140,6 +141,26 @@ namespace ShipCoreFramework
 
         internal static long GetMajorityOwnerId(this GroupComponent groupComponent)
         {
+            // Asked for several times per second for every group without a core. Nearly all of them
+            // have one owner, and then there is nothing to count.
+            long onlyOwnerId = 0;
+            bool hasOwner = false, hasSeveralOwners = false;
+            foreach (KeyValuePair<MyCubeGrid, GridComponent> pair in groupComponent.GridDictionary)
+            {
+                List<long> owners = pair.Key.BigOwners;
+                if (owners == null) continue;
+                for (int i = 0; i < owners.Count && !hasSeveralOwners; i++)
+                {
+                    hasSeveralOwners = hasOwner && owners[i] != onlyOwnerId;
+                    onlyOwnerId = owners[i];
+                    hasOwner = true;
+                }
+
+                if (hasSeveralOwners) break;
+            }
+
+            if (!hasSeveralOwners) return onlyOwnerId;
+
             var ownersPerGrid = new Dictionary<long, int>();
             foreach (var grid in groupComponent.GridDictionary.Select(kvp => kvp.Key)
                          .Where(grid => grid.BigOwners != null && grid.BigOwners.Count > 0))
