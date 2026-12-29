@@ -39,6 +39,8 @@ namespace ShipCoreFramework
         private void UpdateConnectedLimitContributions(IMySlimBlock block, bool added)
         {
             if (block == null || _closing || Session.IsShuttingDown) return;
+            lock (_connectedGroupsLock)
+                if (_connectedCoreGroups.Count == 0 && _connectedNoCoreGroups.Count == 0) return;
 
             HashSet<GroupComponent> connectedGroups = new HashSet<GroupComponent>();
             AddCachedConnectorGroups(connectedGroups);
@@ -78,13 +80,14 @@ namespace ShipCoreFramework
 
             var key = GridComponent.KeyOf(block);
             var contributions = new List<KeyValuePair<BlockLimit, double>>();
-            foreach (var limit in blockLimits)
+            foreach (var match in shipCore.GetBlockLimitMatches(key))
             {
-                if (limit == null || limit.IsCriticalLimit ||
+                var limit = match.Limit;
+                if (limit.IsCriticalLimit ||
                     added && !sourceHasCore && !limit.CrossConnectorPunishment)
                     continue;
 
-                var weight = limit.GetWeight(key);
+                double weight = match.BlockType.CountWeight;
                 if (weight > 0d)
                     contributions.Add(new KeyValuePair<BlockLimit, double>(limit, weight));
             }

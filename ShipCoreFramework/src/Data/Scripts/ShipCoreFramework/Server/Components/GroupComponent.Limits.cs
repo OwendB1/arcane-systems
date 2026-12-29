@@ -372,52 +372,72 @@ namespace ShipCoreFramework
         {
             if (IsInitializingGrids) return true;
 
-            foreach (var grid in GridDictionary.Keys)
+            // Asked for every added block; ConcurrentDictionary.Keys would copy the key list each time.
+            foreach (var pair in GridDictionary)
+            {
+                var grid = pair.Key;
                 if (grid != null && grid.IsBlockTrasferInProgress)
                     return true;
+            }
 
             return false;
         }
 
         internal void OnBlockAddedToGroup(IMySlimBlock block, GridComponent.TrackedContribution contribution)
         {
-            Session.MarkRuntimeStateDirty(this);
             ApplyGroupContribution(contribution, 1);
-            QueuePunishmentStateRefresh();
-            InvalidateGameThreadStateCache(true);
             IncrementLimitGeneration();
-            InvalidateSpeedStateCache();
-            Session.MarkPhysicalSpeedClusterSourceDirty(this);
-            UpdateConnectedLimitContributions(block, true);
 
-            var wasPunishingLimitedBlocks = PunishLimitedBlocks;
-            if (RefreshMinimumBlocksLimitedBlockGateState())
+            if (IsInitializingGrids)
             {
-                RefreshLimitedBlockPunishmentState();
-                if (!wasPunishingLimitedBlocks && PunishLimitedBlocks)
-                    EnforceGroupPunishment(true);
+                // Everything else depends only on the final totals, so EndGridInitialization runs it
+                // once instead of once per block of the arriving grid.
+                _blocksAddedDuringGridInitialization = true;
+                if (block.FatBlock is IMyShipController) InvalidateGameThreadStateCache(true);
+                UpdateConnectedLimitContributions(block, true);
+                return;
             }
+
+            QueuePunishmentStateRefresh();
+            MarkGroupBlocksChanged();
+            UpdateConnectedLimitContributions(block, true);
+            RefreshMinimumBlocksGateAfterBlockChange();
         }
 
         internal void OnBlockRemovedFromGroup(IMySlimBlock block, GridComponent.TrackedContribution contribution)
         {
-            Session.MarkRuntimeStateDirty(this);
             ApplyGroupContribution(contribution, -1);
-            QueuePunishmentStateRefresh();
-            InvalidateGameThreadStateCache(true);
             IncrementLimitGeneration();
+            QueuePunishmentStateRefresh();
+            MarkGroupBlocksChanged();
+            UpdateConnectedLimitContributions(block, false);
+            RefreshMinimumBlocksGateAfterBlockChange();
+        }
 
+        private void FinishBlocksAddedDuringGridInitialization()
+        {
+            if (!_blocksAddedDuringGridInitialization) return;
+            _blocksAddedDuringGridInitialization = false;
+            MarkGroupBlocksChanged();
+            RefreshMinimumBlocksGateAfterBlockChange();
+        }
+
+        private void MarkGroupBlocksChanged()
+        {
+            Session.MarkRuntimeStateDirty(this);
+            InvalidateGameThreadStateCache(true);
             InvalidateSpeedStateCache();
             Session.MarkPhysicalSpeedClusterSourceDirty(this);
-            UpdateConnectedLimitContributions(block, false);
+        }
 
+        private void RefreshMinimumBlocksGateAfterBlockChange()
+        {
             var wasPunishingLimitedBlocks = PunishLimitedBlocks;
-            if (RefreshMinimumBlocksLimitedBlockGateState())
-            {
-                RefreshLimitedBlockPunishmentState();
-                if (!wasPunishingLimitedBlocks && PunishLimitedBlocks)
-                    EnforceGroupPunishment(true);
-            }
+            if (!RefreshMinimumBlocksLimitedBlockGateState()) return;
+
+            RefreshLimitedBlockPunishmentState();
+            if (!wasPunishingLimitedBlocks && PunishLimitedBlocks)
+                EnforceGroupPunishment(true);
         }
 
         internal void OnBlockPcuChanged(int delta)

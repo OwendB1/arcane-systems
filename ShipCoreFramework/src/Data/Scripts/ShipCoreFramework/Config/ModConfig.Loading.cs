@@ -450,6 +450,8 @@ namespace ShipCoreFramework
                 limit.BlockGroups = resolvedBlockGroups;
                 limit.ExcludedBlockGroups = resolvedExcludedBlockGroups;
             }
+
+            core.ResetBlockLimitMatches();
         }
 
         private List<BlockGroup> ResolveBlockGroupReferences(ShipCore core, BlockLimit limit,

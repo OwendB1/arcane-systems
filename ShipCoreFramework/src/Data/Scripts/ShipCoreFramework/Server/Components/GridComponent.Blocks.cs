@@ -18,39 +18,53 @@ namespace ShipCoreFramework
                 coreComponent.Clean();
         }
 
+        private int _adminBypassTick = -1;
+        private long _adminBypassBuilderId;
+        private bool _adminBypass;
+
+        // A paste, merge or split adds thousands of blocks from one builder within a tick, so the
+        // player lookup and the notification happen once for them instead of once per block.
+        private bool IsBuiltByLimitBypassingAdmin(long builderId)
+        {
+            var tick = Session.CurrentTick;
+            if (_adminBypassTick == tick && _adminBypassBuilderId == builderId) return _adminBypass;
+
+            _adminBypassTick = tick;
+            _adminBypassBuilderId = builderId;
+            _adminBypass = false;
+
+            var players = new List<IMyPlayer>();
+            MyAPIGateway.Players.GetPlayers(players);
+            foreach (var player in players)
+            {
+                if (player.IdentityId != builderId) continue;
+
+                _adminBypass = MyAPIGateway.Session.IsUserAdmin(player.SteamUserId)
+                               && MyAPIGateway.Session.IsUserIgnorePCULimit(player.SteamUserId);
+                break;
+            }
+
+            if (_adminBypass)
+                Utils.ShowNotification("Block Was Placed By Admin, Block limits NOT Applied.");
+            return _adminBypass;
+        }
+
         private bool AddBlockAuthoritative(IMySlimBlock block, GroupComponent groupComponent,
             bool limitBasedPunish)
         {
             if (Grid.IsBlockTrasferInProgress)
                 groupComponent.ScheduleBlockTransferReconcile();
 
-            var builderId = block.BuiltBy;
-            var bypassLimits = false;
-
-            var players = new List<IMyPlayer>();
-            MyAPIGateway.Players.GetPlayers(players);
-            if (players.Count > 0)
-            {
-                var myPlayer = players.FirstOrDefault(player => player.IdentityId == builderId);
-                if (myPlayer != null
-                    && MyAPIGateway.Session.IsUserAdmin(myPlayer.SteamUserId)
-                    && MyAPIGateway.Session.IsUserIgnorePCULimit(myPlayer.SteamUserId))
-                {
-                    Utils.ShowNotification("Block Was Placed By Admin, Block limits NOT Applied.");
-                    bypassLimits = true;
-                }
-            }
-
-            Utils.Log(((IMyCubeGrid)Grid).CustomName + ": Block Added: " + Utils.GetBlockTypeId(block) + " | " +
-                      Utils.GetBlockSubtypeId(block));
-
+            var bypassLimits = IsBuiltByLimitBypassingAdmin(block.BuiltBy);
             var functionalBlock = block.FatBlock as IMyFunctionalBlock;
             var isTrackedUpgradeModule = Utils.IsTrackedUpgradeModuleBlock(functionalBlock);
             var shipController = functionalBlock as IMyShipController;
             var contribution = GetBlockContribution(block);
-            groupComponent.InvalidateGameThreadStateCache(
-                shipController != null && groupComponent.MainCoreComponent == null);
-            if (Utils.IsCoreBlock(functionalBlock))
+            var isCoreBlock = Utils.IsCoreBlock(functionalBlock);
+            if (!groupComponent.IsInitializingGrids || shipController != null)
+                groupComponent.InvalidateGameThreadStateCache(
+                    shipController != null && groupComponent.MainCoreComponent == null);
+            if (isCoreBlock)
             {
                 CoreComponent existingCore;
                 if (CoreDictionary.TryGetValue(functionalBlock, out existingCore))
@@ -138,7 +152,7 @@ namespace ShipCoreFramework
                 if (mergeBlock != null) mergeBlock.MergeStateChanged += MergeBlockOnStateChanged;
             }
 
-            if (Utils.IsCoreBlock(functionalBlock) || isTrackedUpgradeModule ||
+            if (isCoreBlock || isTrackedUpgradeModule ||
                 shipController != null && groupComponent.MainCoreComponent == null)
                 groupComponent.OnUpgradeModulesChanged();
             else if (!groupComponent.IsInitializingGrids && functionalBlock != null)

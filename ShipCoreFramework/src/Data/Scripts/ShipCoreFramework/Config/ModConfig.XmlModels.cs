@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Xml.Serialization;
 using VRageMath;
@@ -285,6 +286,45 @@ namespace ShipCoreFramework
 
         [XmlElement("BlockLimits")]
         public BlockLimit[] BlockLimits = Array.Empty<BlockLimit>();
+
+        [XmlIgnore]
+        private readonly ConcurrentDictionary<BlockKey, BlockLimitMatch[]> _blockLimitMatches =
+            new ConcurrentDictionary<BlockKey, BlockLimitMatch[]>();
+
+        /// <summary>
+        /// The limits that apply to one block definition, in <see cref="BlockLimits"/> order. Matching
+        /// walks every block type of every group, so the answer is kept per definition. Includes
+        /// block types whose weight is zero. Callers must not modify the returned array.
+        /// </summary>
+        internal BlockLimitMatch[] GetBlockLimitMatches(BlockKey key)
+        {
+            BlockLimitMatch[] matches;
+            if (_blockLimitMatches.TryGetValue(key, out matches)) return matches;
+
+            var found = new List<BlockLimitMatch>();
+            var limits = BlockLimits;
+            if (limits != null)
+            {
+                foreach (var limit in limits)
+                {
+                    var match = limit?.ResolveMatch(key);
+                    if (match != null) found.Add(match);
+                }
+            }
+
+            matches = found.ToArray();
+            _blockLimitMatches[key] = matches;
+            return matches;
+        }
+
+        /// <summary>Must run whenever the resolved block groups of a limit change.</summary>
+        internal void ResetBlockLimitMatches()
+        {
+            _blockLimitMatches.Clear();
+            if (BlockLimits == null) return;
+            foreach (var limit in BlockLimits)
+                if (limit != null) limit.OwnerCore = this;
+        }
 
         [XmlIgnore]
         internal string ConfigSource = string.Empty;
@@ -805,6 +845,10 @@ namespace ShipCoreFramework
             return LimitVisibility != ShipCoreFramework.LimitVisibility.Always;
         }
 
+        // Set once the block groups are resolved; lets lookups use the owner's per-definition cache.
+        [XmlIgnore]
+        internal ShipCore OwnerCore;
+
         internal double GetWeight(BlockKey key)
         {
             var blockType = GetMatchingBlockType(key);
@@ -813,13 +857,37 @@ namespace ShipCoreFramework
 
         internal BlockType GetMatchingBlockType(BlockKey key)
         {
-            if (FindMatchingBlockType(ExcludedBlockGroups, key) != null)
-                return null;
-
-            return FindMatchingBlockType(BlockGroups, key);
+            var match = FindMatch(key);
+            return match != null ? match.BlockType : null;
         }
 
         internal List<DirectionType> GetAllowedDirections(BlockKey key)
+        {
+            // An excluded block has no match but still resolves its directions.
+            var match = FindMatch(key);
+            return match != null ? match.AllowedDirections : ResolveAllowedDirections(key);
+        }
+
+        private BlockLimitMatch FindMatch(BlockKey key)
+        {
+            var owner = OwnerCore;
+            if (owner == null) return ResolveMatch(key);
+
+            foreach (var match in owner.GetBlockLimitMatches(key))
+                if (ReferenceEquals(match.Limit, this)) return match;
+            return null;
+        }
+
+        internal BlockLimitMatch ResolveMatch(BlockKey key)
+        {
+            if (FindMatchingBlockType(ExcludedBlockGroups, key) != null)
+                return null;
+
+            var blockType = FindMatchingBlockType(BlockGroups, key);
+            return blockType == null ? null : new BlockLimitMatch(this, blockType, ResolveAllowedDirections(key));
+        }
+
+        private List<DirectionType> ResolveAllowedDirections(BlockKey key)
         {
             BlockGroup matchedGroup;
             FindMatchingBlockType(BlockGroups, key, out matchedGroup);

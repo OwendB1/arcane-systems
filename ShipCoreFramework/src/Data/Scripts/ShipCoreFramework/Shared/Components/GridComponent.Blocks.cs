@@ -8,7 +8,7 @@ namespace ShipCoreFramework
     {
         internal static BlockKey KeyOf(IMySlimBlock block)
         {
-            return new BlockKey(Utils.GetBlockTypeId(block), Utils.GetBlockSubtypeId(block));
+            return Utils.GetBlockKey(block.BlockDefinition.Id);
         }
 
         internal List<IMySlimBlock> GetBlocksCopy()

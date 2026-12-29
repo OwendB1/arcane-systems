@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using Sandbox.ModAPI;
@@ -9,6 +10,23 @@ namespace ShipCoreFramework
 {
     internal static partial class Utils
     {
+        // Formatting a definition id costs several string allocations, and a paste or a grid split
+        // asks for the same few hundred ids thousands of times. Block definitions never change
+        // while a world is loaded, so each id is formatted once.
+        private static readonly ConcurrentDictionary<MyDefinitionId, BlockKey> BlockKeys =
+            new ConcurrentDictionary<MyDefinitionId, BlockKey>();
+
+        internal static BlockKey GetBlockKey(MyDefinitionId definitionId)
+        {
+            BlockKey key;
+            if (BlockKeys.TryGetValue(definitionId, out key)) return key;
+
+            key = new BlockKey(Convert.ToString(definitionId.TypeId).Replace("MyObjectBuilder_", ""),
+                Convert.ToString(definitionId.SubtypeId));
+            BlockKeys[definitionId] = key;
+            return key;
+        }
+
         internal static bool IsNpcGrid(this IMyCubeGrid grid)
         {
             if (grid == null) return false;
@@ -73,12 +91,12 @@ namespace ShipCoreFramework
 
         internal static string GetBlockTypeId(MyDefinitionId definitionId)
         {
-            return Convert.ToString(definitionId.TypeId).Replace("MyObjectBuilder_", "");
+            return GetBlockKey(definitionId).TypeId;
         }
 
         internal static string GetBlockSubtypeId(MyDefinitionId definitionId)
         {
-            return Convert.ToString(definitionId.SubtypeId);
+            return GetBlockKey(definitionId).SubtypeId;
         }
 
         internal static string GetBlockTypeId(IMySlimBlock block)
@@ -96,7 +114,7 @@ namespace ShipCoreFramework
 
         internal static string GetBlockSubtypeId(IMySlimBlock block)
         {
-            return Convert.ToString(block.BlockDefinition.Id.SubtypeId);
+            return GetBlockKey(block.BlockDefinition.Id).SubtypeId;
         }
 
         internal static string GetBlockSubtypeId(IMyCubeBlock block)
