@@ -1,11 +1,23 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using MyCubeGrid = Sandbox.Game.Entities.MyCubeGrid;
 
 namespace ShipCoreFramework
 {
     internal partial class GroupComponent
     {
+        /// <summary>
+        /// Whether <see cref="BuildRuntimeState"/> would return a state rather than null.
+        /// </summary>
+        internal bool CanBuildRuntimeState()
+        {
+            if (!Session.IsServer || _closing) return false;
+            foreach (KeyValuePair<MyCubeGrid, GridComponent> pair in GridDictionary)
+                if (pair.Key != null && !pair.Key.MarkedForClose && !pair.Key.Closed) return true;
+            return false;
+        }
+
         internal GroupRuntimeState BuildRuntimeState(int revision)
         {
             if (!Session.IsServer || _closing) return null;
@@ -17,11 +29,18 @@ namespace ShipCoreFramework
             gridIds.Sort();
             if (gridIds.Count == 0) return null;
 
+            // Resolved once: core lookup and module resolution are both too expensive to repeat
+            // for each of the core's limits.
+            ShipCore shipCore = ShipCore;
+            IReadOnlyList<UpgradeModuleComponent> modules = GetEffectiveUpgradeModules(true);
+            EffectiveCapacity capacity = ComputeEffectiveCapacity(shipCore, modules);
+            bool isNpcGroup = IsNpcGroupThreadSafe();
+
             var runtimeLimits = new List<RuntimeLimitState>();
             int limitRevision;
             lock (_limitSnapshotLock)
             {
-                var configuredLimits = ShipCore?.BlockLimits;
+                var configuredLimits = shipCore?.BlockLimits;
                 if (configuredLimits != null)
                 {
                     for (var i = 0; i < configuredLimits.Length; i++)
@@ -47,10 +66,10 @@ namespace ShipCoreFramework
                         {
                             Name = limit.Name ?? string.Empty,
                             CurrentCount = total,
-                            MaxCount = GetEffectiveMaxCount(limit),
+                            MaxCount = ComputeEffectiveMaxCount(shipCore, limit, modules),
                             ConnectorCount = connectorTotal,
                             DirectionCounts = directionCounts,
-                            EvaluationDisabled = !ShouldEvaluateBlockLimit(limit)
+                            EvaluationDisabled = limit.IgnoredByNpc && isNpcGroup
                         });
                     }
                 }
@@ -72,12 +91,12 @@ namespace ShipCoreFramework
             // built, and every consumer below must see the same core.
             var mainCore = MainCoreComponent;
             var subtypeId = mainCore == null ? string.Empty : mainCore.SubtypeId;
-            var countSubtypeId = ShipCore == null ? subtypeId : ShipCore.SubtypeId;
+            var countSubtypeId = shipCore == null ? subtypeId : shipCore.SubtypeId;
             var factionPlayerCount = PerFactionManager.GetFactionPlayerCount(faction, ownerId);
-            var effectiveFactionCoreLimit = PerFactionManager.GetEffectiveFactionCoreLimit(ShipCore,
+            var effectiveFactionCoreLimit = PerFactionManager.GetEffectiveFactionCoreLimit(shipCore,
                 factionPlayerCount);
             var manifestCounts = new List<RuntimeManifestCount>();
-            foreach (var manifest in PerManifestGroupManager.GetManifestGroups(ShipCore))
+            foreach (var manifest in PerManifestGroupManager.GetManifestGroups(shipCore))
             {
                 if (manifest == null) continue;
                 manifestCounts.Add(new RuntimeManifestCount
@@ -86,6 +105,10 @@ namespace ShipCoreFramework
                     Count = PerManifestGroupManager.GetCurrentCount(manifest.Name)
                 });
             }
+            var speedPunishmentReasons = new List<string>();
+            var modifierPunishmentReasons = new List<string>();
+            CollectTriggeredPunishmentGates(speedPunishmentReasons, modifierPunishmentReasons, capacity);
+
             float baseSpeed;
             float effectiveSpeed;
             long speedSourceGridId;
@@ -153,9 +176,9 @@ namespace ShipCoreFramework
                 Pcu = GroupPCU,
                 Mass = GroupMass,
                 DryMass = GroupDryMass,
-                MaxBlocks = GetEffectiveMaxBlocks(),
-                MaxPcu = GetEffectiveMaxPCU(),
-                MaxMass = GetEffectiveMaxMass(),
+                MaxBlocks = capacity.MaxBlocks,
+                MaxPcu = capacity.MaxPcu,
+                MaxMass = capacity.MaxMass,
                 Limits = runtimeLimits.ToArray(),
                 Modifiers = ModAPI.ConvertToGridModifiersData(modifiers),
                 SpeedModifiers = ModAPI.ConvertToSpeedModifiersData(speedModifiers),
@@ -184,8 +207,8 @@ namespace ShipCoreFramework
                 PlayerCoreCount = PerPlayerManager.GetCurrentCount(ownerId, countSubtypeId),
                 FactionCoreCount = faction == null ? 0 : PerFactionManager.GetCurrentCount(faction.FactionId, countSubtypeId),
                 ManifestCounts = manifestCounts.ToArray(),
-                SpeedPunishmentReasons = GetSpeedPunishmentGateDescriptions().ToArray(),
-                ModifierPunishmentReasons = GetModifierPunishmentGateDescriptions().ToArray(),
+                SpeedPunishmentReasons = speedPunishmentReasons.ToArray(),
+                ModifierPunishmentReasons = modifierPunishmentReasons.ToArray(),
                 LimitedBlockPunishmentReasons = GetLimitedBlockPunishmentGateDescriptions().ToArray(),
                 LimitRevision = limitRevision,
                 LimitEnforcementRevision = limitEnforcementRevision,

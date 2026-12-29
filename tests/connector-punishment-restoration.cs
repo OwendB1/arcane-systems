@@ -45,6 +45,7 @@ namespace Sandbox.ModAPI
     public class GameUtilities
     {
         private readonly Queue<Action> _pending = new Queue<Action>();
+        public int Pending { get { return _pending.Count; } }
         public void InvokeOnGameThread(Action action) { _pending.Enqueue(action); }
         public void Drain() { while (_pending.Count > 0) _pending.Dequeue()(); }
     }
@@ -54,6 +55,8 @@ namespace ShipCoreFramework
 {
     internal enum PunishmentType { ShutOff }
     internal enum DirectionType { Forward, Backward, Left, Right, Up, Down }
+    internal class ShipCore { }
+    internal class UpgradeModuleComponent { }
     internal class BlockType { internal DirectionType PrimaryDirection; }
     internal class BlockLimit
     {
@@ -99,7 +102,7 @@ namespace ShipCoreFramework
     {
         private bool _closing;
         internal bool Deactivated, Deferred, Grace, ForceShutOff;
-        internal int Generation, Applied;
+        internal int Generation, Applied, ModuleResolutions;
         internal readonly object MyGroup = new object();
         internal readonly Dictionary<BlockLimit, LimitBucket> Limits = new Dictionary<BlockLimit, LimitBucket>();
         private bool IsLimitPunishmentDeferred() { return Deferred; }
@@ -114,11 +117,17 @@ namespace ShipCoreFramework
         private void NotifyDirectionalPlacementViolation(IMyCubeBlock reference, IMySlimBlock block) { }
         private static bool TryResolveBlockFacing(IMyCubeBlock reference, IMySlimBlock block, DirectionType direction, out DirectionType facing)
         { facing = DirectionType.Forward; return false; }
-        private float GetEffectiveMaxCount(BlockLimit limit) { return (float)limit.MaxCount; }
+        private ShipCore ShipCore { get { return null; } }
+        private IReadOnlyList<UpgradeModuleComponent> GetEffectiveUpgradeModules(bool requireFunctionalForEffects)
+        { ModuleResolutions++; return new UpgradeModuleComponent[0]; }
+        private static float ComputeEffectiveMaxCount(ShipCore core, BlockLimit limit, IReadOnlyList<UpgradeModuleComponent> modules)
+        { return (float)limit.MaxCount; }
         private string GetGroupKey() { return "test"; }
         private long GetRepresentativeGridId() { return 1; }
         private void MarkLimitsEnforced(int count) { Applied += count; }
-        internal void Check(bool full = false) { EnforceGroupPunishment(false, !full); }
+        // Connector-only checks go through the timer entry point so its early exit is covered too.
+        internal void Check(bool full = false)
+        { if (full) EnforceGroupPunishment(); else EnforceConnectorLimitPunishment(); }
         internal void Close() { _closing = true; RestoreConnectorShutOffBlocks(null); }
         internal static int TrackedCount { get { return ConnectorShutOffOwners.Count; } }
     }
@@ -264,6 +273,17 @@ namespace ShipCoreFramework
             Check(!Functional(imported[0]).Enabled && GridComponent.KeyReads == imported.Length,
                 "Forced shutdown must bypass the capacity fast path and inspect only imports.");
             Disconnect(group);
+            group.Close();
+
+            // The timer runs this for every group in the world, and most have no connections.
+            group = new GroupComponent();
+            group.Limits.Add(new BlockLimit { MaxCount = 0 }, new LimitBucket { TotalWeight = 5 });
+            group.Check();
+            Check(MyAPIGateway.Utilities.Pending == 0 && group.ModuleResolutions == 0,
+                "A group with no connector weight and nothing shut off must do no work.");
+            for (var i = 0; i < 20; i++) group.Limits.Add(new BlockLimit { MaxCount = 9 }, new LimitBucket { ConnectorWeight = 1 });
+            Run(group);
+            Check(group.ModuleResolutions == 1, "Upgrade modules must be resolved once per pass, not once per limit.");
             group.Close();
 
             group = new GroupComponent();

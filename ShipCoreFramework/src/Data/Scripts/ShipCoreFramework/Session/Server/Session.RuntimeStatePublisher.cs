@@ -59,7 +59,8 @@ namespace ShipCoreFramework
             {
                 int sequence;
                 int revision;
-                var entries = BuildRuntimeStateEntries(out sequence, out revision);
+                var entries = BuildRuntimeStateEntries(recipients, rangeSquared, true, out sequence, out revision);
+                var payloadSets = new List<RuntimeStatePayloadSet>();
                 for (var i = 0; i < recipients.Count; i++)
                 {
                     var recipient = recipients[i];
@@ -67,20 +68,20 @@ namespace ShipCoreFramework
                     // An empty snapshot still has to go out: the client clears and rebuilds its
                     // store on every snapshot, so this is what drops states left behind by a
                     // player who moved away from everything.
-                    SendRuntimeStatePacketsTo(BuildRuntimeStatePackets(visible, sequence, revision),
+                    SendRuntimeStatePayloadsTo(GetRuntimeStatePayloads(payloadSets, visible, sequence, revision),
                         recipient.SteamId);
                 }
                 return;
             }
 
-            var deltaEntries = BuildRuntimeStateDeltaEntries(dirtyGroups);
+            var deltaEntries = BuildRuntimeStateDeltaEntries(dirtyGroups, recipients, rangeSquared);
             if (deltaEntries.Count == 0) return;
             for (var i = 0; i < recipients.Count; i++)
             {
                 var recipient = recipients[i];
                 var visible = FilterRuntimeStates(deltaEntries, recipient.Position, rangeSquared);
                 if (visible.Count == 0) continue;
-                SendRuntimeStateDeltaPacketsTo(BuildRuntimeStateDeltaPackets(visible), recipient.SteamId);
+                SendRuntimeStatePayloadsTo(BuildRuntimeStateDeltaPayloads(visible), recipient.SteamId);
             }
         }
 
@@ -99,9 +100,13 @@ namespace ShipCoreFramework
 
             int sequence;
             int revision;
-            var entries = BuildRuntimeStateEntries(out sequence, out revision);
-            var visible = FilterRuntimeStates(entries, viewer, GetRuntimeStateRangeSquared());
-            SendRuntimeStatePacketsTo(BuildRuntimeStatePackets(visible, sequence, revision), steamId);
+            var viewers = RuntimeStateRecipientBuffer;
+            viewers.Clear();
+            viewers.Add(new RuntimeStateRecipient { SteamId = steamId, Position = viewer });
+            var rangeSquared = GetRuntimeStateRangeSquared();
+            var entries = BuildRuntimeStateEntries(viewers, rangeSquared, false, out sequence, out revision);
+            var visible = FilterRuntimeStates(entries, viewer, rangeSquared);
+            SendRuntimeStatePayloadsTo(BuildRuntimeStatePayloads(visible, sequence, revision), steamId);
         }
 
         internal static bool CanServeConfigRequest(ulong steamId)
@@ -146,23 +151,13 @@ namespace ShipCoreFramework
         private static void QueueRemovedRuntimeStates()
         {
             if (RuntimeStateKnown.IsEmpty) return;
-            var activeGroups = new HashSet<GroupComponent>();
-            foreach (var pair in GroupDict)
-                if (pair.Value != null) activeGroups.Add(pair.Value);
-
             foreach (var pair in RuntimeStateKnown)
             {
-                if (!activeGroups.Contains(pair.Key) || !HasLiveRuntimeGrid(pair.Key))
+                GroupComponent active;
+                if (pair.Key.MyGroup == null || !GroupDict.TryGetValue(pair.Key.MyGroup, out active) ||
+                    !ReferenceEquals(active, pair.Key) || !pair.Key.CanBuildRuntimeState())
                     RuntimeStateDirty[pair.Key] = 0;
             }
-        }
-
-        private static bool HasLiveRuntimeGrid(GroupComponent group)
-        {
-            if (group == null) return false;
-            foreach (var grid in group.GridDictionary.Keys)
-                if (grid != null && !grid.MarkedForClose && !grid.Closed) return true;
-            return false;
         }
 
         // ---- relevance ----------------------------------------------------------------
@@ -217,6 +212,23 @@ namespace ShipCoreFramework
         }
 
         /// <summary>
+        /// Whether any viewer could be told about a group at these positions. Checked before the
+        /// state is built: building one costs far more than the distance tests, and most groups on
+        /// a populated world are out of range of everybody.
+        /// </summary>
+        private static bool IsInRangeOfAnyViewer(GroupComponent.CachedGridState[] grids,
+            List<RuntimeStateRecipient> viewers, double rangeSquared)
+        {
+            for (var i = 0; i < viewers.Count; i++)
+            {
+                var position = viewers[i].Position;
+                for (var j = 0; j < grids.Length; j++)
+                    if (Vector3D.DistanceSquared(grids[j].Position, position) <= rangeSquared) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
         /// Selects the states visible to one viewer. The distance test is written inline on
         /// purpose: the mod profiler rewriter wraps every mod method, property and lambda in a
         /// try/finally with two profiler calls, which also blocks JIT inlining, so a leaf
@@ -245,48 +257,93 @@ namespace ShipCoreFramework
 
         // ---- snapshot building --------------------------------------------------------
 
-        private static List<RuntimeStateEntry> BuildRuntimeStateEntries(out int sequence, out int revision)
+        /// <param name="replaceKnown">
+        /// True when <paramref name="viewers"/> covers every recipient, so that the entries are the
+        /// complete set of states clients hold. A snapshot for one player only adds to that set.
+        /// </param>
+        private static List<RuntimeStateEntry> BuildRuntimeStateEntries(List<RuntimeStateRecipient> viewers,
+            double rangeSquared, bool replaceKnown, out int sequence, out int revision)
         {
             sequence = ++_runtimeStateSequence;
             revision = ++_runtimeStateRevision;
             var entries = new List<RuntimeStateEntry>();
-            var knownStates = new Dictionary<GroupComponent, RuntimeStateIdentity>();
+            if (replaceKnown) RuntimeStateKnown.Clear();
             foreach (var pair in GroupDict)
             {
                 var group = pair.Value;
                 if (group == null) continue;
+                var grids = group.GetCurrentGridStates();
+                if (!IsInRangeOfAnyViewer(grids, viewers, rangeSquared)) continue;
                 var state = group.BuildRuntimeState(revision);
                 if (state == null) continue;
-                var grids = group.GetCachedGridStates();
                 entries.Add(new RuntimeStateEntry { State = state, Grids = grids });
-                knownStates[group] = new RuntimeStateIdentity(state.GroupId, state.GridIds, grids);
+                RuntimeStateKnown[group] = new RuntimeStateIdentity(state.GroupId, state.GridIds, grids);
             }
-            RuntimeStateKnown.Clear();
-            foreach (var pair in knownStates) RuntimeStateKnown[pair.Key] = pair.Value;
             // Non-capturing lambda, so Roslyn caches the delegate in a static. Naming
             // Comparison<T> directly is rejected by the mod whitelist.
             entries.Sort((left, right) => left.State.GroupId.CompareTo(right.State.GroupId));
             return entries;
         }
 
-        private static PacketRuntimeState[] BuildRuntimeStatePackets(List<GroupRuntimeState> states,
+        /// <summary>
+        /// Players standing together usually see the same groups, so their snapshots are
+        /// byte-identical. Reuses the payloads of an earlier recipient with the same visible set.
+        /// </summary>
+        private static List<byte[]> GetRuntimeStatePayloads(List<RuntimeStatePayloadSet> payloadSets,
+            List<GroupRuntimeState> visible, int sequence, int revision)
+        {
+            for (var i = 0; i < payloadSets.Count; i++)
+            {
+                var states = payloadSets[i].States;
+                if (states.Length != visible.Count) continue;
+                var index = 0;
+                // Both lists are filtered from the same sorted entries, so equal sets have equal order.
+                while (index < states.Length && ReferenceEquals(states[index], visible[index])) index++;
+                if (index == states.Length) return payloadSets[i].Payloads;
+            }
+
+            var payloads = BuildRuntimeStatePayloads(visible, sequence, revision);
+            payloadSets.Add(new RuntimeStatePayloadSet { States = visible.ToArray(), Payloads = payloads });
+            return payloads;
+        }
+
+        private static List<byte[]> BuildRuntimeStatePayloads(List<GroupRuntimeState> states,
             int sequence, int revision)
         {
-            if (states.Count == 0)
+            // The batch count is part of every packet. It is known up front unless a batch turns
+            // out to be oversized, so the bytes that get measured can also be the bytes sent.
+            var batchCount = Math.Max(1, (states.Count + RuntimeStateBatchSize - 1) / RuntimeStateBatchSize);
+            var payloads = new List<byte[]>(batchCount);
+            for (var batchIndex = 0; batchIndex < batchCount; batchIndex++)
             {
-                return new[]
-                {
-                    new PacketRuntimeState
+                var offset = batchIndex * RuntimeStateBatchSize;
+                byte[] bytes;
+                if (!Networking.TrySerializePacket(new PacketRuntimeState
                     {
                         Sequence = sequence,
                         SnapshotRevision = revision,
-                        BatchIndex = 0,
-                        BatchCount = 1,
-                        States = Array.Empty<GroupRuntimeState>()
-                    }
-                };
+                        BatchIndex = batchIndex,
+                        BatchCount = batchCount,
+                        States = CopyRuntimeStates(states, offset,
+                            Math.Min(RuntimeStateBatchSize, states.Count - offset))
+                    }, out bytes) || bytes.Length > RuntimeStatePacketTargetBytes)
+                    return BuildSplitRuntimeStatePayloads(states, sequence, revision);
+                payloads.Add(bytes);
             }
+            return payloads;
+        }
 
+        private static GroupRuntimeState[] CopyRuntimeStates(List<GroupRuntimeState> states, int offset, int count)
+        {
+            if (count <= 0) return Array.Empty<GroupRuntimeState>();
+            var batch = new GroupRuntimeState[count];
+            states.CopyTo(offset, batch, 0, count);
+            return batch;
+        }
+
+        private static List<byte[]> BuildSplitRuntimeStatePayloads(List<GroupRuntimeState> states,
+            int sequence, int revision)
+        {
             var packets = new List<PacketRuntimeState>();
             for (var offset = 0; offset < states.Count; offset += RuntimeStateBatchSize)
             {
@@ -305,19 +362,23 @@ namespace ShipCoreFramework
                 packets[i].BatchIndex = i;
                 packets[i].BatchCount = packets.Count;
             }
-            return packets.ToArray();
+            var payloads = new List<byte[]>(packets.Count);
+            for (var i = 0; i < packets.Count; i++)
+            {
+                byte[] bytes;
+                if (Networking.TrySerializePacket(packets[i], out bytes)) payloads.Add(bytes);
+            }
+            return payloads;
         }
 
         private static void AddSizedRuntimeStateBatch(List<PacketRuntimeState> packets,
             List<GroupRuntimeState> states, int offset, int count, int sequence, int revision)
         {
-            var batch = new GroupRuntimeState[count];
-            states.CopyTo(offset, batch, 0, count);
             var packet = new PacketRuntimeState
             {
                 Sequence = sequence,
                 SnapshotRevision = revision,
-                States = batch
+                States = CopyRuntimeStates(states, offset, count)
             };
             var bytes = MyAPIGateway.Utilities.SerializeToBinary<PacketBase>(packet);
             if (bytes != null && bytes.Length <= RuntimeStatePacketTargetBytes)
@@ -339,17 +400,21 @@ namespace ShipCoreFramework
 
         // ---- delta building -----------------------------------------------------------
 
-        private static List<RuntimeStateEntry> BuildRuntimeStateDeltaEntries(List<GroupComponent> dirtyGroups)
+        private static List<RuntimeStateEntry> BuildRuntimeStateDeltaEntries(List<GroupComponent> dirtyGroups,
+            List<RuntimeStateRecipient> viewers, double rangeSquared)
         {
             var revision = ++_runtimeStateRevision;
             var entries = new List<RuntimeStateEntry>();
             for (var i = 0; i < dirtyGroups.Count; i++)
             {
                 var group = dirtyGroups[i];
+                var grids = group.GetCurrentGridStates();
+                // Nobody could receive this update. A group that is gone still has to fall through
+                // to the tombstone below, which is filtered by where clients last saw it.
+                if (group.CanBuildRuntimeState() && !IsInRangeOfAnyViewer(grids, viewers, rangeSquared)) continue;
                 var state = group.BuildRuntimeState(revision);
                 if (state != null)
                 {
-                    var grids = group.GetCachedGridStates();
                     entries.Add(new RuntimeStateEntry { State = state, Grids = grids });
                     RuntimeStateKnown[group] = new RuntimeStateIdentity(state.GroupId, state.GridIds, grids);
                     continue;
@@ -388,34 +453,34 @@ namespace ShipCoreFramework
                     entries.RemoveAt(i);
         }
 
-        private static PacketRuntimeStateDelta[] BuildRuntimeStateDeltaPackets(List<GroupRuntimeState> states)
+        private static List<byte[]> BuildRuntimeStateDeltaPayloads(List<GroupRuntimeState> states)
         {
-            var packets = new List<PacketRuntimeStateDelta>();
+            var payloads = new List<byte[]>();
             for (var offset = 0; offset < states.Count; offset += RuntimeStateBatchSize)
             {
                 var count = Math.Min(RuntimeStateBatchSize, states.Count - offset);
-                AddSizedRuntimeStateDelta(packets, states, offset, count);
+                AddSizedRuntimeStateDelta(payloads, states, offset, count);
             }
-            return packets.ToArray();
+            return payloads;
         }
 
-        private static void AddSizedRuntimeStateDelta(List<PacketRuntimeStateDelta> packets,
+        private static void AddSizedRuntimeStateDelta(List<byte[]> payloads,
             List<GroupRuntimeState> states, int offset, int count)
         {
-            var batch = new GroupRuntimeState[count];
-            states.CopyTo(offset, batch, 0, count);
-            var packet = new PacketRuntimeStateDelta { States = batch };
-            var bytes = MyAPIGateway.Utilities.SerializeToBinary<PacketBase>(packet);
-            if (bytes != null && bytes.Length <= RuntimeStatePacketTargetBytes)
+            byte[] bytes;
+            if (Networking.TrySerializePacket(new PacketRuntimeStateDelta
+                {
+                    States = CopyRuntimeStates(states, offset, count)
+                }, out bytes) && bytes.Length <= RuntimeStatePacketTargetBytes)
             {
-                packets.Add(packet);
+                payloads.Add(bytes);
                 return;
             }
             if (count > 1)
             {
                 var firstCount = count / 2;
-                AddSizedRuntimeStateDelta(packets, states, offset, firstCount);
-                AddSizedRuntimeStateDelta(packets, states, offset + firstCount, count - firstCount);
+                AddSizedRuntimeStateDelta(payloads, states, offset, firstCount);
+                AddSizedRuntimeStateDelta(payloads, states, offset + firstCount, count - firstCount);
                 return;
             }
             Utils.Log("Runtime delta skipped for oversized group " + states[offset].GroupId + ".", 1);
@@ -423,18 +488,17 @@ namespace ShipCoreFramework
 
         // ---- sending ------------------------------------------------------------------
 
-        private static void SendRuntimeStatePacketsTo(PacketRuntimeState[] packets, ulong steamId)
+        private static void SendRuntimeStatePayloadsTo(List<byte[]> payloads, ulong steamId)
         {
-            if (packets == null || Networking == null) return;
-            for (var i = 0; i < packets.Length; i++)
-                Networking.SendToPlayer(packets[i], steamId);
+            if (Networking == null) return;
+            for (var i = 0; i < payloads.Count; i++)
+                Networking.SendSerializedToPlayer(payloads[i], steamId);
         }
 
-        private static void SendRuntimeStateDeltaPacketsTo(PacketRuntimeStateDelta[] packets, ulong steamId)
+        private struct RuntimeStatePayloadSet
         {
-            if (packets == null || Networking == null) return;
-            for (var i = 0; i < packets.Length; i++)
-                Networking.SendToPlayer(packets[i], steamId);
+            internal GroupRuntimeState[] States;
+            internal List<byte[]> Payloads;
         }
 
         private struct RuntimeStateRecipient

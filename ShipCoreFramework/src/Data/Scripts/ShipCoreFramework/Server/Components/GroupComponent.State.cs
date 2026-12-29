@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading;
 using VRage.Game.ModAPI;
 
 namespace ShipCoreFramework
@@ -10,6 +11,11 @@ namespace ShipCoreFramework
         private const int MissingCoreRescanMaxAttempts = 10;
         private const int TicksPerSecond = 60;
         private const int CoreRecoveryGraceStartDelayTicks = 60;
+
+        private static int _lastUpdatePhase;
+        // Spreads periodic per-group work across ticks. Without it every group created during the
+        // initial scan stays in lockstep and the whole world refreshes on the same tick.
+        private readonly int _updatePhase = Interlocked.Increment(ref _lastUpdatePhase) & 0xFFFF;
 
         private readonly object _connectedGroupsLock = new object();
         private bool _connectorNetworkRefreshQueued;
@@ -43,6 +49,16 @@ namespace ShipCoreFramework
         internal int LastSpeedStateUpdateTick = -1;
         // True only while a new group awaits its first authoritative core/no-core selection.
         internal volatile bool SpeedEnforcementDeferred = true;
+
+        internal bool IsPeriodicUpdateDue(int tick, int interval)
+        {
+            return (tick + _updatePhase) % interval == 0;
+        }
+
+        private int GetNextPeriodicUpdateTick(int tick, int interval)
+        {
+            return tick + interval - (tick + _updatePhase) % interval;
+        }
 
         private static int SecondsToTicks(int seconds)
         {

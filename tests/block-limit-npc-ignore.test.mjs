@@ -52,7 +52,8 @@ assert.match(noFlyZone, /if \(!groupComponent\.ShouldEvaluateBlockLimit\(limit\)
 assert.match(statusHud, /if \(!group\.ShouldEvaluateBlockLimit\(limit\)\) continue;/);
 assert.match(lcd, /if \(!group\.ShouldEvaluateBlockLimit\(limit\)\) continue;/);
 assert.match(runtime, /ProtoMember\(6\).*EvaluationDisabled/);
-assert.match(snapshot, /EvaluationDisabled = !ShouldEvaluateBlockLimit\(limit\)/);
+assert.match(snapshot, /bool isNpcGroup = IsNpcGroupThreadSafe\(\);/);
+assert.match(snapshot, /EvaluationDisabled = limit\.IgnoredByNpc && isNpcGroup/);
 
 assert.ok(Number(apiData.match(/API_MINOR\s*=\s*(\d+)/)?.[1]) >= 6);
 assert.match(apiData, /ProtoMember\(12\).*IgnoredByNpc/);

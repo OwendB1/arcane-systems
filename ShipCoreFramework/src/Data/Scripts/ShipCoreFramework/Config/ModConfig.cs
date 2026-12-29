@@ -10,8 +10,11 @@ namespace ShipCoreFramework
         internal ShipCore GetShipCoreByTypeId(string coreTypeId)
         {
             if (coreTypeId == string.Empty) return SelectedNoCore;
-            var shipCore = ShipCores.FirstOrDefault(core => core.SubtypeId == coreTypeId);
-            return shipCore ?? SelectedNoCore;
+            // GroupComponent.ShipCore resolves through here several times per group per tick, from
+            // the parallel batch as well, so this must not allocate a closure and an enumerator.
+            for (int i = 0; i < ShipCores.Count; i++)
+                if (ShipCores[i].SubtypeId == coreTypeId) return ShipCores[i];
+            return SelectedNoCore;
         }
 
         internal ManifestCoreGroup GetManifestGroupByName(string groupName)

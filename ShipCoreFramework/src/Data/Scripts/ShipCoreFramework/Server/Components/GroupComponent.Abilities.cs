@@ -4,6 +4,7 @@ using System.Linq;
 using Sandbox.ModAPI;
 using VRage.Game.ModAPI;
 using VRage.Utils;
+using MyCubeGrid = Sandbox.Game.Entities.MyCubeGrid;
 
 namespace ShipCoreFramework
 {
@@ -102,7 +103,7 @@ namespace ShipCoreFramework
         {
             var punishments = GroupPunishmentFlags.None;
 
-            ChainPunishmentGate(ref punishments, IsOverCoreCapacity(), GetCoreCapacityPunishmentFlags());
+            ChainPunishmentGate(ref punishments, IsOverCoreCapacity(ComputeEffectiveCapacity()), GetCoreCapacityPunishmentFlags());
             ChainPunishmentGate(ref punishments, HasMobilityTypeMismatch(), GroupPunishmentFlags.Both);
             ChainPunishmentGate(ref punishments, IsBelowMinPlayers(), GroupPunishmentFlags.Both);
             ChainPunishmentGate(ref punishments, IsAtOrOverMaxPlayers(), GroupPunishmentFlags.Both);
@@ -122,26 +123,36 @@ namespace ShipCoreFramework
         private void CollectTriggeredPunishmentGates(ICollection<string> speedReasons,
             ICollection<string> modifierReasons)
         {
-            AddTriggeredPunishmentGate(speedReasons, modifierReasons, IsOverCoreCapacity(),
-                GetCoreCapacityPunishmentFlags(), GetCoreCapacityPunishmentReason());
-            AddTriggeredPunishmentGate(speedReasons, modifierReasons, HasMobilityTypeMismatch(),
-                GroupPunishmentFlags.Both, GetMobilityMismatchPunishmentReason());
-            AddTriggeredPunishmentGate(speedReasons, modifierReasons, IsBelowMinPlayers(),
-                GroupPunishmentFlags.Both, GetBelowMinimumPlayersPunishmentReason());
-            AddTriggeredPunishmentGate(speedReasons, modifierReasons, IsAtOrOverMaxPlayers(),
-                GroupPunishmentFlags.Both, GetAtOrOverMaxPlayersPunishmentReason());
-            AddTriggeredPunishmentGate(speedReasons, modifierReasons, HasBrokenMainCore(),
-                GroupPunishmentFlags.Both, "Main core is offline");
-            AddTriggeredPunishmentGate(speedReasons, modifierReasons,
-                ShipCore.ForceBroadCast && !HasWorkingBeacon(),
-                GroupPunishmentFlags.Both, "Required working beacon missing");
+            CollectTriggeredPunishmentGates(speedReasons, modifierReasons, ComputeEffectiveCapacity());
+        }
+
+        // Descriptions are only formatted for gates that fired; most groups trigger none.
+        private void CollectTriggeredPunishmentGates(ICollection<string> speedReasons,
+            ICollection<string> modifierReasons, EffectiveCapacity capacity)
+        {
+            if (IsOverCoreCapacity(capacity))
+                AddTriggeredPunishmentGate(speedReasons, modifierReasons, GetCoreCapacityPunishmentFlags(),
+                    GetCoreCapacityPunishmentReason(capacity));
+            if (HasMobilityTypeMismatch())
+                AddTriggeredPunishmentGate(speedReasons, modifierReasons, GroupPunishmentFlags.Both,
+                    GetMobilityMismatchPunishmentReason());
+            if (IsBelowMinPlayers())
+                AddTriggeredPunishmentGate(speedReasons, modifierReasons, GroupPunishmentFlags.Both,
+                    GetBelowMinimumPlayersPunishmentReason());
+            if (IsAtOrOverMaxPlayers())
+                AddTriggeredPunishmentGate(speedReasons, modifierReasons, GroupPunishmentFlags.Both,
+                    GetAtOrOverMaxPlayersPunishmentReason());
+            if (HasBrokenMainCore())
+                AddTriggeredPunishmentGate(speedReasons, modifierReasons, GroupPunishmentFlags.Both,
+                    "Main core is offline");
+            if (ShipCore.ForceBroadCast && !HasWorkingBeacon())
+                AddTriggeredPunishmentGate(speedReasons, modifierReasons, GroupPunishmentFlags.Both,
+                    "Required working beacon missing");
         }
 
         private static void AddTriggeredPunishmentGate(ICollection<string> speedReasons,
-            ICollection<string> modifierReasons, bool isTriggered, GroupPunishmentFlags flags, string description)
+            ICollection<string> modifierReasons, GroupPunishmentFlags flags, string description)
         {
-            if (!isTriggered) return;
-
             if ((flags & GroupPunishmentFlags.Speed) != 0 && speedReasons != null)
                 speedReasons.Add(description);
 
@@ -181,37 +192,38 @@ namespace ShipCoreFramework
             }
         }
 
-        private bool IsOverCoreCapacity()
+        private bool IsOverCoreCapacity(EffectiveCapacity capacity)
         {
-            return (ShipCore.MaxBlocks > 0 && GroupBlocksCount >= GetEffectiveMaxBlocks()) ||
-                   (ShipCore.MaxPCU > 0 && GroupPCU >= GetEffectiveMaxPCU()) ||
-                   (ShipCore.MaxMass > 0 && GroupMass >= GetEffectiveMaxMass());
+            ShipCore shipCore = ShipCore;
+            return (shipCore.MaxBlocks > 0 && GroupBlocksCount >= capacity.MaxBlocks) ||
+                   (shipCore.MaxPCU > 0 && GroupPCU >= capacity.MaxPcu) ||
+                   (shipCore.MaxMass > 0 && GroupMass >= capacity.MaxMass);
         }
 
         private bool IsAtOrOverMaxPlayers()
         {
-            if (OwnerId == 0) return false;
-            return ShipCore.MaxPlayers > 0 && GetFactionPlayerCount() >= ShipCore.MaxPlayers;
+            ShipCore shipCore = ShipCore;
+            return shipCore.MaxPlayers > 0 && OwnerId != 0 && GetFactionPlayerCount() >= shipCore.MaxPlayers;
         }
 
         private bool IsBelowMinPlayers()
         {
-            if (OwnerId == 0) return false;
-            return ShipCore.MinPlayers > 0 && GetMinimumFactionPlayerCount() < ShipCore.MinPlayers;
+            ShipCore shipCore = ShipCore;
+            return shipCore.MinPlayers > 0 && OwnerId != 0 && GetMinimumFactionPlayerCount() < shipCore.MinPlayers;
         }
 
-        private string GetCoreCapacityPunishmentReason()
+        private string GetCoreCapacityPunishmentReason(EffectiveCapacity capacity)
         {
             var triggeredLimits = new List<string>();
 
-            if (ShipCore.MaxBlocks > 0 && GroupBlocksCount >= GetEffectiveMaxBlocks())
-                triggeredLimits.Add($"blocks {GroupBlocksCount}/{GetEffectiveMaxBlocks()}");
+            if (ShipCore.MaxBlocks > 0 && GroupBlocksCount >= capacity.MaxBlocks)
+                triggeredLimits.Add($"blocks {GroupBlocksCount}/{capacity.MaxBlocks}");
 
-            if (ShipCore.MaxPCU > 0 && GroupPCU >= GetEffectiveMaxPCU())
-                triggeredLimits.Add($"PCU {GroupPCU}/{GetEffectiveMaxPCU()}");
+            if (ShipCore.MaxPCU > 0 && GroupPCU >= capacity.MaxPcu)
+                triggeredLimits.Add($"PCU {GroupPCU}/{capacity.MaxPcu}");
 
-            if (ShipCore.MaxMass > 0 && GroupMass >= GetEffectiveMaxMass())
-                triggeredLimits.Add($"mass {GroupMass:F0}/{GetEffectiveMaxMass():F0} kg");
+            if (ShipCore.MaxMass > 0 && GroupMass >= capacity.MaxMass)
+                triggeredLimits.Add($"mass {GroupMass:F0}/{capacity.MaxMass:F0} kg");
 
             return triggeredLimits.Count == 0
                 ? "Core capacity exceeded"
@@ -385,6 +397,17 @@ namespace ShipCoreFramework
 
         private bool HasWorkingBeacon()
         {
+            // Tracked beacons and cores answer the usual case; the block scan below walks every
+            // functional block, so it only runs before a group would actually be punished.
+            foreach (KeyValuePair<MyCubeGrid, GridComponent> pair in GridDictionary)
+            {
+                if (pair.Key == null || pair.Key.MarkedForClose || pair.Key.Closed) continue;
+                foreach (KeyValuePair<IMyCubeBlock, CoreComponent> core in pair.Value.CoreDictionary)
+                    if (core.Key is IMyBeacon && !core.Key.Closed && core.Key.IsWorking) return true;
+                foreach (KeyValuePair<IMyCubeBlock, BeaconComponent> beacon in pair.Value.BeaconDictionary)
+                    if (!beacon.Key.Closed && beacon.Key.IsWorking) return true;
+            }
+
             foreach (var grid in GridDictionary.Keys)
             {
                 if (grid == null || grid.MarkedForClose || grid.Closed) continue;
