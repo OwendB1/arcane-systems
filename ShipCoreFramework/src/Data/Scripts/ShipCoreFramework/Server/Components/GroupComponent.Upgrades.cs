@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Sandbox.ModAPI;
 using MyCubeGrid = Sandbox.Game.Entities.MyCubeGrid;
 
@@ -21,59 +22,98 @@ namespace ShipCoreFramework
                 invalidModules[module] = reason;
         }
 
-        private IEnumerable<UpgradeModuleComponent> GetMainCoreUpgradeModules(bool requireFunctionalForEffects)
+        // Immutable once published, so parallel batches can read it without a lock.
+        private sealed class AllowedUpgradeModules
         {
-            var mainCore = MainCoreComponent;
-            if (mainCore == null) yield break;
+            internal int Version;
+            internal ModConfig Config;
+            internal bool AllowUnattached;
+            internal ShipCore ShipCore;
+            internal CoreComponent MainCore;
+            internal bool Deactivated;
+            internal UpgradeModuleComponent[] Modules;
+        }
 
-            foreach (var module in GetAllowedUpgradeModulesForCore(ShipCore, GetUpgradeModules()
-                         .Where(module => module != null && ReferenceEquals(module.ParentCoreComponent, mainCore))))
-            {
-                if (requireFunctionalForEffects && !module.IsFunctionalForEffects()) continue;
-                yield return module;
-            }
+        /// <summary>
+        /// Call after a tracked module was added, removed or attached to another core.
+        /// </summary>
+        internal void MarkUpgradeModuleSetChanged()
+        {
+            Interlocked.Increment(ref _upgradeModuleSetVersion);
         }
 
         private bool HasUpgradeModules()
         {
-            ModConfig config = Session.Config;
-            if (config == null || config.UpgradeModules.Count == 0) return false;
             foreach (KeyValuePair<MyCubeGrid, GridComponent> pair in GridDictionary)
                 if (pair.Value.HasUpgradeModuleComponents) return true;
             return false;
         }
 
         /// <summary>
-        /// Resolves the modules that currently affect this group. Resolving groups, sorts and
-        /// re-checks every module, so evaluate this once per operation and hand the result to the
-        /// ComputeEffective* overloads instead of calling it again for each limit.
+        /// Resolves the modules that currently affect this group. Which modules are allowed is
+        /// remembered until one of its inputs changes; whether they work is checked on every call,
+        /// so evaluate this once per operation and hand the result to the ComputeEffective* overloads.
         /// </summary>
         internal IReadOnlyList<UpgradeModuleComponent> GetEffectiveUpgradeModules(bool requireFunctionalForEffects)
         {
-            if (!HasUpgradeModules()) return Array.Empty<UpgradeModuleComponent>();
-            return new List<UpgradeModuleComponent>(EnumerateEffectiveUpgradeModules(requireFunctionalForEffects));
+            ModConfig config = Session.Config;
+            if (config == null || config.UpgradeModules.Count == 0) return Array.Empty<UpgradeModuleComponent>();
+
+            AllowedUpgradeModules allowed = GetAllowedUpgradeModules(config);
+            UpgradeModuleComponent[] modules = allowed.Modules;
+            if (!requireFunctionalForEffects || modules.Length == 0) return modules;
+
+            bool requireParentCore = allowed.MainCore != null;
+            List<UpgradeModuleComponent> functional = null;
+            for (int i = 0; i < modules.Length; i++)
+            {
+                if (modules[i].IsFunctionalForEffects(requireParentCore))
+                {
+                    if (functional != null) functional.Add(modules[i]);
+                    continue;
+                }
+
+                if (functional != null) continue;
+                functional = new List<UpgradeModuleComponent>(modules.Length);
+                for (int kept = 0; kept < i; kept++) functional.Add(modules[kept]);
+            }
+
+            return functional ?? (IReadOnlyList<UpgradeModuleComponent>)modules;
         }
 
-        private IEnumerable<UpgradeModuleComponent> EnumerateEffectiveUpgradeModules(bool requireFunctionalForEffects)
+        private AllowedUpgradeModules GetAllowedUpgradeModules(ModConfig config)
         {
-            var mainCore = MainCoreComponent;
-            if (mainCore != null)
+            // Read before the modules, so a change while resolving makes the result stale.
+            int version = Interlocked.CompareExchange(ref _upgradeModuleSetVersion, 0, 0);
+            CoreComponent mainCore = MainCoreComponent;
+            ShipCore shipCore = config.GetShipCoreByTypeId(mainCore?.SubtypeId ?? string.Empty);
+            bool deactivated = Deactivated;
+            bool allowUnattached = config.AllowUnattachedUpgradeModules;
+
+            AllowedUpgradeModules cached = _allowedUpgradeModules;
+            if (cached != null && cached.Version == version && ReferenceEquals(cached.Config, config) &&
+                ReferenceEquals(cached.MainCore, mainCore) && ReferenceEquals(cached.ShipCore, shipCore) &&
+                cached.Deactivated == deactivated && cached.AllowUnattached == allowUnattached)
+                return cached;
+
+            // Without a main core only unattached modules can apply, and only when the config allows it.
+            bool canApply = (mainCore != null || !deactivated && allowUnattached) && HasUpgradeModules();
+            AllowedUpgradeModules resolved = new AllowedUpgradeModules
             {
-                foreach (var module in GetMainCoreUpgradeModules(requireFunctionalForEffects))
-                    yield return module;
-
-                yield break;
-            }
-
-            if (Deactivated) yield break;
-            if (Session.Config == null || !Session.Config.AllowUnattachedUpgradeModules) yield break;
-
-            foreach (var module in GetAllowedUpgradeModulesForCore(ShipCore, GetUpgradeModules()
-                         .Where(module => module != null && module.ParentCoreComponent == null)))
-            {
-                if (requireFunctionalForEffects && !module.IsFunctionalForEffects(false)) continue;
-                yield return module;
-            }
+                Version = version,
+                Config = config,
+                AllowUnattached = allowUnattached,
+                ShipCore = shipCore,
+                MainCore = mainCore,
+                Deactivated = deactivated,
+                Modules = canApply
+                    ? GetAllowedUpgradeModulesForCore(shipCore, GetUpgradeModules()
+                        .Where(module => module != null && ReferenceEquals(module.ParentCoreComponent, mainCore)))
+                        .ToArray()
+                    : Array.Empty<UpgradeModuleComponent>()
+            };
+            _allowedUpgradeModules = resolved;
+            return resolved;
         }
 
         private static IEnumerable<UpgradeModuleComponent> GetAllowedUpgradeModulesForCore(ShipCore shipCore,
@@ -172,6 +212,8 @@ namespace ShipCoreFramework
 
         private void RefreshUpgradeModules()
         {
+            if (!HasUpgradeModules()) return;
+
             var modules = GetUpgradeModules().OrderBy(module => module.ModuleBlock.EntityId).ToList();
             foreach (var module in modules) module.RefreshParentCore();
 

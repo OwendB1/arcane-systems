@@ -54,11 +54,16 @@ namespace ShipCoreFramework
 
             ModuleBlock.EnabledChanged -= OnModuleStateChanged;
             ModuleBlock.IsWorkingChanged -= OnModuleWorkingChanged;
+            _groupComponent.MarkUpgradeModuleSetChanged();
         }
 
         internal void RefreshParentCore()
         {
-            ParentCoreComponent = FindAttachedCore();
+            CoreComponent parentCore = FindAttachedCore();
+            if (ReferenceEquals(parentCore, ParentCoreComponent)) return;
+
+            ParentCoreComponent = parentCore;
+            _groupComponent.MarkUpgradeModuleSetChanged();
         }
 
         internal bool IsFunctionalForEffects(bool requireParentCore = true)

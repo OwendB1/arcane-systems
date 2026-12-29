@@ -932,10 +932,11 @@ namespace ShipCoreFramework
                 var config = module.GetConfig();
                 if (config?.BlockLimitModifiers == null) continue;
 
-                foreach (var limitModifier in config.BlockLimitModifiers.Where(limitModifier =>
-                             limitModifier != null &&
-                             limitModifier.BlockLimitName.Equals(limit.Name, StringComparison.OrdinalIgnoreCase)))
+                foreach (var limitModifier in config.BlockLimitModifiers)
                 {
+                    if (limitModifier == null ||
+                        !limitModifier.BlockLimitName.Equals(limit.Name, StringComparison.OrdinalIgnoreCase))
+                        continue;
                     maxCount = CubeGridModifiers.ApplyUpgradeModifier(maxCount, limitModifier.Value,
                         limitModifier.ModifierType);
                 }

@@ -150,8 +150,8 @@ assert.equal((buildState.match(/GetEffectiveUpgradeModules\(/g) || []).length, 1
 assert.equal((buildState.match(/CollectTriggeredPunishmentGates\(/g) || []).length, 1);
 assert.doesNotMatch(buildState, /GetEffectiveMax\w+\(/, 'use the resolved modules and capacity');
 assert.match(
-  methodBody(fs.readFileSync(`${components}GroupComponent.Upgrades.cs`, 'utf8'), 'private bool HasUpgradeModules()'),
-  /UpgradeModules\.Count == 0\) return false;/,
+  methodBody(fs.readFileSync(`${components}GroupComponent.Upgrades.cs`, 'utf8'), 'internal IReadOnlyList<UpgradeModuleComponent> GetEffectiveUpgradeModules('),
+  /UpgradeModules\.Count == 0\) return Array\.Empty<UpgradeModuleComponent>\(\);/,
   'worlds without configured upgrade modules must not enumerate them',
 );
 

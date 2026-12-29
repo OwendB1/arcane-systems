@@ -41,9 +41,11 @@ namespace ShipCoreFramework
                 beaconComponent.Clean();
             BeaconDictionary.Clear();
 
-            foreach (var moduleComponent in _upgradeModuleDictionary.Values)
-                moduleComponent.Clean();
+            // Cleared first: cleaning a module marks the group's module set as changed.
+            var moduleComponents = GetUpgradeModuleComponentsCopy();
             _upgradeModuleDictionary.Clear();
+            foreach (var moduleComponent in moduleComponents)
+                moduleComponent.Clean();
         }
     }
 }

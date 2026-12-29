@@ -25,6 +25,8 @@ namespace ShipCoreFramework
         private readonly HashSet<IMyGridGroupData> _connectedCoreGroups = new HashSet<IMyGridGroupData>();
 
         private bool _refreshingUpgradeModules;
+        private int _upgradeModuleSetVersion;
+        private volatile AllowedUpgradeModules _allowedUpgradeModules;
 
         private bool _ignoredStateInitialized;
         private bool _wasIgnoredGroup;
