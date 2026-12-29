@@ -78,6 +78,7 @@ namespace ShipCoreFramework
         private bool _closing;
 
         private int _gridInitializationDepth;
+        private bool _blocksAddedDuringGridInitialization;
 
         internal float ActiveDefenseDuration => GetActiveDefenseModifiers().Duration;
         internal float ActiveDefenseCoolDown => GetActiveDefenseModifiers().Cooldown;

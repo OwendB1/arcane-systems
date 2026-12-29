@@ -58,8 +58,17 @@ namespace ShipCoreFramework
 
         private void EndGridInitialization()
         {
-            if (_gridInitializationDepth > 0)
-                _gridInitializationDepth--;
+            try
+            {
+                // Still counts as initializing here, so punishment stays deferred as it was per block.
+                if (_gridInitializationDepth == 1 && Session.IsServer)
+                    FinishBlocksAddedDuringGridInitialization();
+            }
+            finally
+            {
+                if (_gridInitializationDepth > 0)
+                    _gridInitializationDepth--;
+            }
         }
 
         private void InitializeGridComponent(MyCubeGrid grid, IMyGridGroupData groupData, bool processBlocks = true)

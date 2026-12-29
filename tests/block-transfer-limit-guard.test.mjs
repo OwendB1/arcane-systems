@@ -17,7 +17,8 @@ const [blocks, limits, selection, upgrades, tick] = await Promise.all([
 
 assert.match(blocks, /Grid\.IsBlockTrasferInProgress/);
 assert.match(blocks, /ScheduleBlockTransferReconcile\(\)/);
-assert.match(blocks, /bypassLimits = true/);
+assert.match(blocks, /var bypassLimits = IsBuiltByLimitBypassingAdmin\(block\.BuiltBy\);/);
+assert.match(blocks, /IsUserAdmin\([\s\S]*&& MyAPIGateway\.Session\.IsUserIgnorePCULimit\(/);
 assert.doesNotMatch(blocks, /Block limits NOT Applied\."\);\s*return false/);
 assert.match(blocks, /!groupComponent\.IsLimitPunishmentDeferred\(\)/);
 assert.match(limits, /grid\.IsBlockTrasferInProgress/);

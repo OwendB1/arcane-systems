@@ -41,7 +41,7 @@ assert.match(serverCache, /wasNpcGroup[\s\S]*_cachedIsNpcGroup = IsNpcGroup\(\)[
 
 assert.match(gridLimits, /var evaluateLimit = GroupComponent\.ShouldEvaluateBlockLimit\(limit\);/);
 assert.match(gridLimits, /if \(evaluateLimit && directionReferenceBlock/);
-assert.match(gridLimits, /if \(evaluateLimit && localWeight \+ weight > effectiveMaxCount\)/);
+assert.match(gridLimits, /if \(evaluateLimit && authoritative && !deferPunishment\)[\s\S]*if \(localWeight \+ weight > effectiveMaxCount\)/);
 assert.match(gridLimits, /groupBucket\.TotalWeight \+= weight;/);
 assert.match(gridBlocks, /if \(!groupComponent\.ShouldEvaluateBlockLimit\(limit\)\) continue;/);
 assert.match(groupLimits, /if \(!ShouldEvaluateBlockLimit\(limit\)\) continue;/);

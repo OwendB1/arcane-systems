@@ -15,22 +15,20 @@ namespace ShipCoreFramework
             var firstOwner = Grid?.BigOwners.FirstOrDefault() ?? 0;
             var deferPunishment = GroupComponent.IsLimitPunishmentDeferred();
 
-            var limits = GroupComponent.ShipCore.BlockLimits;
-            if (limits == null || limits.Length == 0) return true;
-
             var blockKey = KeyOf(block);
-            var localizedBlockName = Utils.GetLocalizedBlockName(block);
-            var directionReferenceBlock = GroupComponent.GetDirectionLockReferenceBlock();
-            foreach (var limit in limits)
-            {
-                if (limit == null) continue;
-                var evaluateLimit = GroupComponent.ShouldEvaluateBlockLimit(limit);
-                var forceShutOff = authoritative && !deferPunishment && GroupComponent.ShouldForceLimitedBlocksOff(limit);
-                var matchedBlockType = limit.GetMatchingBlockType(blockKey);
-                if (matchedBlockType == null) continue;
+            var matches = GroupComponent.ShipCore.GetBlockLimitMatches(blockKey);
+            if (matches.Length == 0) return true;
 
+            var directionReferenceBlock = GroupComponent.GetDirectionLockReferenceBlock();
+            foreach (var match in matches)
+            {
+                var limit = match.Limit;
+                var matchedBlockType = match.BlockType;
                 var weight = matchedBlockType.CountWeight;
                 if (weight <= 0d) continue;
+
+                var evaluateLimit = GroupComponent.ShouldEvaluateBlockLimit(limit);
+                var forceShutOff = authoritative && !deferPunishment && GroupComponent.ShouldForceLimitedBlocksOff(limit);
 
                 var directionIndex = -1;
                 var facing = DirectionType.Forward;
@@ -50,7 +48,7 @@ namespace ShipCoreFramework
                 {
                     if (authoritative && !deferPunishment)
                     {
-                        Utils.ShowNotification(localizedBlockName + " violated directional locking!");
+                        Utils.ShowNotification(Utils.GetLocalizedBlockName(block) + " violated directional locking!");
                         block.WhackABlock(forceShutOff
                             ? PunishmentType.ShutOff
                             : limitBasedPunish ? limit.PunishmentType : PunishmentType.Delete);
@@ -73,7 +71,7 @@ namespace ShipCoreFramework
                 if (evaluateLimit && directionIndex >= 0 && directionMax >= 0f && directionWeight + weight > directionMax &&
                     authoritative && !deferPunishment)
                 {
-                    var directionMessage = localizedBlockName + " violates directional Block limit " +
+                    var directionMessage = Utils.GetLocalizedBlockName(block) + " violates directional Block limit " +
                                            limit.Name + " (" + facing + "): " +
                                            (directionWeight + weight) + "/" + directionMax;
                     if (firstOwner != 0) Utils.ShowNotification(directionMessage, firstOwner);
@@ -88,12 +86,12 @@ namespace ShipCoreFramework
                         return false;
                 }
 
-                var effectiveMaxCount = GroupComponent.GetEffectiveMaxCount(limit);
-                if (evaluateLimit && localWeight + weight > effectiveMaxCount)
+                if (evaluateLimit && authoritative && !deferPunishment)
                 {
-                    if (authoritative && !deferPunishment)
+                    var effectiveMaxCount = GroupComponent.GetEffectiveMaxCount(limit);
+                    if (localWeight + weight > effectiveMaxCount)
                     {
-                        var message = localizedBlockName + " violates Block limit " + limit.Name + ": " +
+                        var message = Utils.GetLocalizedBlockName(block) + " violates Block limit " + limit.Name + ": " +
                                       (localWeight + weight) + "/" + effectiveMaxCount;
                         if (firstOwner != 0) Utils.ShowNotification(message, firstOwner);
                         else Utils.ShowNotification(message);
@@ -134,7 +132,8 @@ namespace ShipCoreFramework
         {
             var result = new ConcurrentDictionary<BlockLimit, LimitBucket>();
 
-            var blockLimits = group.ShipCore.BlockLimits;
+            var shipCore = group.ShipCore;
+            var blockLimits = shipCore.BlockLimits;
             if (blockLimits == null || blockLimits.Length == 0) return result;
 
             List<IMySlimBlock> blocksCopy;
@@ -144,18 +143,21 @@ namespace ShipCoreFramework
             }
 
             foreach (var limit in blockLimits)
+                if (limit != null) result.GetOrAdd(limit, _ => new LimitBucket(0d));
+
+            foreach (var block in blocksCopy)
             {
-                if (limit == null) continue;
+                if (block == null || block.IsMovedBySplit || block.CubeGrid == null) continue;
 
-                var bucket = result.GetOrAdd(limit, _ => new LimitBucket(0d));
-
-                foreach (var block in blocksCopy)
+                foreach (var match in shipCore.GetBlockLimitMatches(KeyOf(block)))
                 {
-                    if (block == null || block.IsMovedBySplit || block.CubeGrid == null) continue;
-                    var blockKey = KeyOf(block);
-                    var matchedBlockType = limit.GetMatchingBlockType(blockKey);
-                    var weight = matchedBlockType?.CountWeight ?? 0d;
+                    var limit = match.Limit;
+                    var matchedBlockType = match.BlockType;
+                    double weight = matchedBlockType.CountWeight;
                     if (weight <= 0d) continue;
+
+                    LimitBucket bucket;
+                    if (!result.TryGetValue(limit, out bucket)) continue;
 
                     bucket.TotalWeight += weight;
                     DirectionType facing;

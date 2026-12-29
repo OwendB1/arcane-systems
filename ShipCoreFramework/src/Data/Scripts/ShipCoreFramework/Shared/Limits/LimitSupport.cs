@@ -37,6 +37,20 @@ namespace ShipCoreFramework
         }
     }
     
+    internal sealed class BlockLimitMatch
+    {
+        internal readonly BlockLimit Limit;
+        internal readonly BlockType BlockType;
+        internal readonly List<DirectionType> AllowedDirections;
+
+        internal BlockLimitMatch(BlockLimit limit, BlockType blockType, List<DirectionType> allowedDirections)
+        {
+            Limit = limit;
+            BlockType = blockType;
+            AllowedDirections = allowedDirections;
+        }
+    }
+
     internal sealed class LimitBucket
     {
         internal double TotalWeight;

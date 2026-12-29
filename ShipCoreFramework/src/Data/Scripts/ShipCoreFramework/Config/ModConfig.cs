@@ -28,8 +28,10 @@ namespace ShipCoreFramework
 
         internal bool IsValidCoreType(string coreTypeId)
         {
-            return ShipCores.Any(core => core.SubtypeId == coreTypeId) ||
-                   SelectedNoCore != null && SelectedNoCore.SubtypeId == coreTypeId;
+            // Runs for every functional block on a new grid, so no closure and enumerator here either.
+            for (int i = 0; i < ShipCores.Count; i++)
+                if (ShipCores[i].SubtypeId == coreTypeId) return true;
+            return SelectedNoCore != null && SelectedNoCore.SubtypeId == coreTypeId;
         }
 
         internal UpgradeModuleConfig GetUpgradeModuleByTypeId(string moduleSubtypeId)
@@ -64,6 +66,7 @@ namespace ShipCoreFramework
         {
             if (string.IsNullOrWhiteSpace(typeId) || string.IsNullOrWhiteSpace(subtypeId)) return false;
 
+            if (UpgradeModules.Count == 0 && _trackedUpgradeModuleBlockIds.Count == 0) return false;
             if (_trackedUpgradeModuleBlockIds.Count == 0 && UpgradeModules.Count > 0)
                 RebuildTrackedUpgradeModuleBlockIds();
 
