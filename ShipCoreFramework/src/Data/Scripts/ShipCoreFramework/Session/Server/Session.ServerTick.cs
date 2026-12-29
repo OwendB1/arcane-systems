@@ -5,6 +5,8 @@ namespace ShipCoreFramework
 {
     public partial class Session
     {
+        private const int PunishmentRefreshIntervalTicks = 60;
+
         private void RunServerSimulationTick()
         {
             GroupComponent.RunPendingMergeValidationTick();
@@ -17,26 +19,18 @@ namespace ShipCoreFramework
                     group.RefreshGameThreadStateCache();
                     group.RunMissingCoreRescanTick();
                     group.RunBlockTransferReconcileTick();
-                }
-            }
-
-            LimitsNexusSync.RunPeriodicSnapshotTick();
-            RunRuntimeStateSyncTick();
-            bool runNfz = _tick % 10 == 0;
-            bool doPunish = _tick % 60 == 0;
-
-            if (doPunish)
-            {
-                foreach (var kvp in GroupDict)
-                {
-                    GroupComponent group = kvp.Value;
-                    if (group != null)
+                    if (group.IsPeriodicUpdateDue(_tick, PunishmentRefreshIntervalTicks))
                     {
                         group.RefreshPunishmentState();
                         group.EnforceConnectorLimitPunishment();
                     }
                 }
             }
+
+            LimitsNexusSync.RunPeriodicSnapshotTick();
+            RunRuntimeStateSyncTick();
+            bool runNfz = _tick % 10 == 0;
+            bool doPunish = _tick % PunishmentRefreshIntervalTicks == 0;
 
             if (Interlocked.CompareExchange(ref _serverSimulationBatchRunning, 1, 0) != 0) return;
 

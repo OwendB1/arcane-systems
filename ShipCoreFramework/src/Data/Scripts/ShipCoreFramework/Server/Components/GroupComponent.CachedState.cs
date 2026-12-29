@@ -143,7 +143,8 @@ namespace ShipCoreFramework
             _cachedIsIgnoredByAiOrFactionTag = IsIgnoredByAiOrFactionTag();
             _cachedIsIgnoredGroup = ComputeIsIgnoredGroup();
             _ignoredStateCacheDirty = false;
-            _nextIgnoredStateCacheRefreshTick = tick + IgnoredStateCacheRefreshIntervalTicks;
+            _nextIgnoredStateCacheRefreshTick =
+                GetNextPeriodicUpdateTick(tick, IgnoredStateCacheRefreshIntervalTicks);
 
             if (wasIgnoredByAiOrFactionTag != _cachedIsIgnoredByAiOrFactionTag)
             {
@@ -241,15 +242,63 @@ namespace ShipCoreFramework
             return bestGrid;
         }
 
+        // Scratch space for RefreshGridStateCache, which only runs on the game thread.
+        private static readonly List<MyCubeGrid> MovableGridBuffer =
+            new List<MyCubeGrid>(DefaultGridStateCacheCapacity);
+        private static readonly List<CachedGridState> GridStateBuffer =
+            new List<CachedGridState>(DefaultGridStateCacheCapacity);
+
+        /// <summary>
+        /// Replaces the published arrays only when their contents changed. Readers on other threads
+        /// and tombstone identities hold on to these arrays, so they are never edited in place.
+        /// </summary>
+        private void PublishGridStateSnapshots(List<MyCubeGrid> movableGrids, List<CachedGridState> gridStates)
+        {
+            var previousMovable = _cachedMovableGrids;
+            var movableChanged = previousMovable == null || previousMovable.Length != movableGrids.Count;
+            for (var i = 0; !movableChanged && i < previousMovable.Length; i++)
+                movableChanged = !ReferenceEquals(previousMovable[i], movableGrids[i]);
+            if (movableChanged) _cachedMovableGrids = movableGrids.ToArray();
+
+            var previousStates = _cachedGridStates;
+            var gridsChanged = previousStates == null || previousStates.Length != gridStates.Count;
+            var statesChanged = gridsChanged;
+            for (var i = 0; !gridsChanged && i < previousStates.Length; i++)
+            {
+                var state = gridStates[i];
+                gridsChanged = previousStates[i].EntityId != state.EntityId;
+                statesChanged = statesChanged || gridsChanged ||
+                                previousStates[i].Position != state.Position ||
+                                previousStates[i].FirstOwnerId != state.FirstOwnerId ||
+                                previousStates[i].CustomName != state.CustomName;
+            }
+
+            if (statesChanged) _cachedGridStates = gridStates.ToArray();
+            if (!gridsChanged) return;
+
+            var mechanicalGridIds = new long[gridStates.Count];
+            for (var i = 0; i < mechanicalGridIds.Length; i++) mechanicalGridIds[i] = gridStates[i].EntityId;
+            _cachedMechanicalGridIds = mechanicalGridIds;
+        }
+
+        /// <summary>
+        /// Grid positions for range checks made before a runtime state is built, refreshed first if
+        /// the group's composition changed since the last periodic refresh.
+        /// </summary>
+        internal CachedGridState[] GetCurrentGridStates()
+        {
+            RefreshGridStateCacheIfNeeded(false);
+            return GetCachedGridStates();
+        }
+
         private void RefreshGridStateCache()
         {
-            var capacity = Math.Max(_cachedGridStates?.Length ?? 0,
-                DefaultGridStateCacheCapacity);
             var representativeGridId = 0L;
             var representativeBlocks = -1;
-            var movableGrids = new List<MyCubeGrid>(capacity);
-            var mechanicalGridIds = new List<long>(capacity);
-            var gridStates = new List<CachedGridState>(capacity);
+            var movableGrids = MovableGridBuffer;
+            var gridStates = GridStateBuffer;
+            movableGrids.Clear();
+            gridStates.Clear();
 
             var mainGrid = MainCoreComponent?.GridComponent?.Grid;
             if (mainGrid != null && !mainGrid.MarkedForClose && !mainGrid.Closed)
@@ -260,15 +309,15 @@ namespace ShipCoreFramework
                 var grid = kvp.Key;
                 if (grid == null || grid.MarkedForClose || grid.Closed) continue;
 
-                mechanicalGridIds.Add(grid.EntityId);
                 IMyCubeGrid apiGrid = grid;
                 ModEntity entity = grid;
+                var bigOwners = grid.BigOwners;
                 gridStates.Add(new CachedGridState
                 {
                     EntityId = grid.EntityId,
                     CustomName = apiGrid.CustomName ?? string.Empty,
                     Position = entity.GetPosition(),
-                    FirstOwnerId = grid.BigOwners == null || grid.BigOwners.Count == 0 ? 0 : grid.BigOwners[0]
+                    FirstOwnerId = bigOwners == null || bigOwners.Count == 0 ? 0 : bigOwners[0]
                 });
 
                 if (!grid.IsStatic)
@@ -284,11 +333,12 @@ namespace ShipCoreFramework
             }
 
             Interlocked.Exchange(ref _cachedRepresentativeGridId, representativeGridId);
-            _cachedMovableGrids = movableGrids.ToArray();
-            _cachedMechanicalGridIds = mechanicalGridIds.ToArray();
-            _cachedGridStates = gridStates.ToArray();
+            PublishGridStateSnapshots(movableGrids, gridStates);
+            movableGrids.Clear();
+            gridStates.Clear();
             _gridStateCacheDirty = false;
-            _nextGridStateCacheRefreshTick = Session.CurrentTick + GridStateCacheRefreshIntervalTicks;
+            _nextGridStateCacheRefreshTick =
+                GetNextPeriodicUpdateTick(Session.CurrentTick, GridStateCacheRefreshIntervalTicks);
         }
 
     }

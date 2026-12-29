@@ -574,7 +574,19 @@ namespace ShipCoreFramework
 
         internal void EnforceConnectorLimitPunishment()
         {
+            // Nothing to punish and nothing to restore. This runs for every group on a timer.
+            if (Session.IsGameThread && _connectorShutOffBlocks.Count == 0 && !HasConnectorLimitWeight()) return;
             EnforceGroupPunishment(false, true);
+        }
+
+        private bool HasConnectorLimitWeight()
+        {
+            // Unlocked on purpose. A weight published after this read is picked up on the next pass,
+            // exactly as if the lock had been taken just before the writer.
+            foreach (KeyValuePair<BlockLimit, LimitBucket> pair in Limits)
+                if (pair.Value != null && pair.Value.ConnectorWeight > 0d) return true;
+
+            return false;
         }
 
         private void EnforceGroupPunishment(bool forceShutOffPunishment = false,
@@ -600,6 +612,10 @@ namespace ShipCoreFramework
             var generation = GetLimitGeneration();
             var directionReferenceBlock = connectorOnly ? null : GetDirectionLockReferenceBlock();
             var pendingPunishments = new List<PendingBlockPunishment>();
+            ShipCore shipCore = ShipCore;
+            IReadOnlyList<UpgradeModuleComponent> modules = forceShutOffPunishment
+                ? Array.Empty<UpgradeModuleComponent>()
+                : GetEffectiveUpgradeModules(true);
             foreach (var kv in Limits)
             {
                 var limit = kv.Key;
@@ -611,7 +627,7 @@ namespace ShipCoreFramework
                 double total;
                 double connectorTotal;
                 float effectiveMaxCount;
-                var directionTotals = new double[6];
+                double[] directionTotals;
                 List<IMySlimBlock> membersCopy;
                 HashSet<IMySlimBlock> connectorMembersCopy;
                 lock (bucket.BucketLock)
@@ -619,10 +635,13 @@ namespace ShipCoreFramework
                     if (connectorOnly && bucket.ConnectorWeight <= 0d) continue;
                     total = bucket.TotalWeight;
                     connectorTotal = bucket.ConnectorWeight;
-                    effectiveMaxCount = forceShutOffPunishment ? 0f : GetEffectiveMaxCount(limit);
+                    effectiveMaxCount = forceShutOffPunishment
+                        ? 0f
+                        : ComputeEffectiveMaxCount(shipCore, limit, modules);
                     // No connector can exceed the remaining capacity; execution still restores old shutdowns.
                     if (connectorOnly && !forceShutOffPunishment &&
                         Math.Max(total, connectorTotal) <= effectiveMaxCount) continue;
+                    directionTotals = new double[6];
                     Array.Copy(bucket.DirectionWeights, directionTotals,
                         Math.Min(bucket.DirectionWeights.Length, directionTotals.Length));
                     membersCopy = connectorOnly
@@ -974,19 +993,49 @@ namespace ShipCoreFramework
             return max;
         }
 
+        private struct EffectiveCapacity
+        {
+            internal int MaxBlocks;
+            internal int MaxPcu;
+            internal float MaxMass;
+        }
+
+        private static EffectiveCapacity ComputeEffectiveCapacity(ShipCore shipCore,
+            IReadOnlyList<UpgradeModuleComponent> modules)
+        {
+            return new EffectiveCapacity
+            {
+                MaxBlocks = ComputeEffectiveMaxBlocks(shipCore, modules),
+                MaxPcu = ComputeEffectiveMaxPCU(shipCore, modules),
+                MaxMass = ComputeEffectiveMaxMass(shipCore, modules)
+            };
+        }
+
+        private EffectiveCapacity ComputeEffectiveCapacity()
+        {
+            ShipCore shipCore = ShipCore;
+            bool hasCapacityLimit = shipCore.MaxBlocks > 0 || shipCore.MaxPCU > 0 || shipCore.MaxMass > 0;
+            return ComputeEffectiveCapacity(shipCore, hasCapacityLimit
+                ? GetEffectiveUpgradeModules(true)
+                : Array.Empty<UpgradeModuleComponent>());
+        }
+
         private void RefreshEffectiveLimitCache()
         {
-            _cachedEffectiveMaxBlocks = ComputeEffectiveMaxBlocks();
-            _cachedEffectiveMaxPCU = ComputeEffectiveMaxPCU();
-            _cachedEffectiveMaxMass = ComputeEffectiveMaxMass();
+            ShipCore shipCore = ShipCore;
+            IReadOnlyList<UpgradeModuleComponent> modules = GetEffectiveUpgradeModules(true);
+            EffectiveCapacity capacity = ComputeEffectiveCapacity(shipCore, modules);
+            _cachedEffectiveMaxBlocks = capacity.MaxBlocks;
+            _cachedEffectiveMaxPCU = capacity.MaxPcu;
+            _cachedEffectiveMaxMass = capacity.MaxMass;
 
             var effectiveMaxCounts = new Dictionary<BlockLimit, float>();
-            var blockLimits = ShipCore.BlockLimits;
+            var blockLimits = shipCore.BlockLimits;
             if (blockLimits != null)
             {
                 foreach (var limit in blockLimits)
                     if (limit != null)
-                        effectiveMaxCounts[limit] = ComputeEffectiveMaxCount(limit);
+                        effectiveMaxCounts[limit] = ComputeEffectiveMaxCount(shipCore, limit, modules);
             }
 
             _cachedEffectiveMaxCounts = effectiveMaxCounts;

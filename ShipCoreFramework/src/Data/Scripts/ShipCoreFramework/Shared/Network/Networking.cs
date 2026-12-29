@@ -67,7 +67,16 @@ namespace ShipCoreFramework
             // Serialize as PacketBase so the ProtoInclude subtype header is emitted; the
             // receiver deserializes via SerializeFromBinary<PacketBase>.
             byte[] bytes;
-            if (!TrySerializePacket(packet, out bytes)) return false;
+            return TrySerializePacket(packet, out bytes) && SendSerializedToPlayer(bytes, steamId);
+        }
+
+        /// <summary>
+        /// Sends a payload from <see cref="TrySerializePacket"/>. For callers that need the
+        /// serialized size first, or that send the same payload to more than one player.
+        /// </summary>
+        internal bool SendSerializedToPlayer(byte[] bytes, ulong steamId)
+        {
+            if (!MyAPIGateway.Multiplayer.IsServer || bytes == null || steamId == 0) return false;
             try
             {
                 if (MyAPIGateway.Multiplayer.SendMessageTo(_channelId, bytes, steamId)) return true;
@@ -147,7 +156,7 @@ namespace ShipCoreFramework
             }
         }
 
-        private static bool TrySerializePacket(PacketBase packet, out byte[] bytes)
+        internal static bool TrySerializePacket(PacketBase packet, out byte[] bytes)
         {
             try
             {

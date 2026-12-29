@@ -117,6 +117,44 @@ assert.match(
   'tombstones must reuse the last known position for filtering',
 );
 
+// --- building a state is the expensive part, so range culling has to come first ------
+// A state is only built when at least one viewer is in range of the group.
+const entriesBody = methodBody(publisher, 'private static List<RuntimeStateEntry> BuildRuntimeStateEntries(');
+for (const [name, body] of [['snapshot', entriesBody], ['delta', deltaEntries]]) {
+  const cull = body.indexOf('IsInRangeOfAnyViewer(');
+  assert.ok(cull !== -1 && cull < body.indexOf('.BuildRuntimeState('),
+    `the ${name} path must cull by range before building a state`);
+}
+// A group that no longer exists must never be culled, or its tombstone would be lost.
+assert.match(deltaEntries, /group\.CanBuildRuntimeState\(\) && !IsInRangeOfAnyViewer\(/);
+// A snapshot for one joining player must not forget what the other clients were told.
+assert.match(entriesBody, /if \(replaceKnown\) RuntimeStateKnown\.Clear\(\);/);
+assert.match(onRequest, /BuildRuntimeStateEntries\(viewers, rangeSquared, false,/);
+assert.match(syncTick, /BuildRuntimeStateEntries\(recipients, rangeSquared, true,/);
+
+// The bytes measured against the packet limit are the bytes sent; no second serialization.
+const send = methodBody(publisher, 'private static void SendRuntimeStatePayloadsTo(');
+assert.match(send, /SendSerializedToPlayer\(/);
+assert.doesNotMatch(send, /SendToPlayer\(|SerializeToBinary|TrySerializePacket/);
+// Shared payloads are only valid for an identical visible set.
+assert.match(methodBody(publisher, 'private static List<byte[]> GetRuntimeStatePayloads('),
+  /ReferenceEquals\(states\[index\], visible\[index\]\)/);
+
+// --- per-group resolution happens once per state, not once per limit ---------------
+const components = 'ShipCoreFramework/src/Data/Scripts/ShipCoreFramework/Server/Components/';
+const buildState = methodBody(
+  fs.readFileSync(`${components}GroupComponent.Snapshot.cs`, 'utf8'),
+  'internal GroupRuntimeState BuildRuntimeState(',
+);
+assert.equal((buildState.match(/GetEffectiveUpgradeModules\(/g) || []).length, 1);
+assert.equal((buildState.match(/CollectTriggeredPunishmentGates\(/g) || []).length, 1);
+assert.doesNotMatch(buildState, /GetEffectiveMax\w+\(/, 'use the resolved modules and capacity');
+assert.match(
+  methodBody(fs.readFileSync(`${components}GroupComponent.Upgrades.cs`, 'utf8'), 'private bool HasUpgradeModules()'),
+  /UpgradeModules\.Count == 0\) return false;/,
+  'worlds without configured upgrade modules must not enumerate them',
+);
+
 // --- the O(groups) liveness scan must not run every tick --------------------------
 assert.match(
   syncTick,

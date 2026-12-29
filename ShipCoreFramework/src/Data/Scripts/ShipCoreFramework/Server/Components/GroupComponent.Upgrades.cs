@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Sandbox.ModAPI;
+using MyCubeGrid = Sandbox.Game.Entities.MyCubeGrid;
 
 namespace ShipCoreFramework
 {
@@ -33,7 +34,27 @@ namespace ShipCoreFramework
             }
         }
 
-        internal IEnumerable<UpgradeModuleComponent> GetEffectiveUpgradeModules(bool requireFunctionalForEffects)
+        private bool HasUpgradeModules()
+        {
+            ModConfig config = Session.Config;
+            if (config == null || config.UpgradeModules.Count == 0) return false;
+            foreach (KeyValuePair<MyCubeGrid, GridComponent> pair in GridDictionary)
+                if (pair.Value.HasUpgradeModuleComponents) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Resolves the modules that currently affect this group. Resolving groups, sorts and
+        /// re-checks every module, so evaluate this once per operation and hand the result to the
+        /// ComputeEffective* overloads instead of calling it again for each limit.
+        /// </summary>
+        internal IReadOnlyList<UpgradeModuleComponent> GetEffectiveUpgradeModules(bool requireFunctionalForEffects)
+        {
+            if (!HasUpgradeModules()) return Array.Empty<UpgradeModuleComponent>();
+            return new List<UpgradeModuleComponent>(EnumerateEffectiveUpgradeModules(requireFunctionalForEffects));
+        }
+
+        private IEnumerable<UpgradeModuleComponent> EnumerateEffectiveUpgradeModules(bool requireFunctionalForEffects)
         {
             var mainCore = MainCoreComponent;
             if (mainCore != null)

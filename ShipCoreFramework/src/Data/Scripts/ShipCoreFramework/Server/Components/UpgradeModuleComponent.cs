@@ -8,6 +8,8 @@ namespace ShipCoreFramework
     internal class UpgradeModuleComponent
     {
         private readonly GroupComponent _groupComponent;
+        private UpgradeModuleConfig _resolvedConfig;
+        private volatile ModConfig _resolvedConfigSource;
         
         internal IMyFunctionalBlock ModuleBlock { get; private set; }
         internal CoreComponent ParentCoreComponent { get; private set; }
@@ -35,6 +37,7 @@ namespace ShipCoreFramework
 
             TypeId = Utils.GetBlockTypeId(ModuleBlock);
             SubtypeId = Utils.GetBlockSubtypeId(ModuleBlock);
+            _resolvedConfigSource = null;
             if (Session.IsGameThread)
                 RefreshParentCore();
             else
@@ -68,7 +71,16 @@ namespace ShipCoreFramework
 
         internal UpgradeModuleConfig GetConfig()
         {
-            return Session.Config?.GetUpgradeModuleByDefinition(TypeId, SubtypeId);
+            ModConfig source = Session.Config;
+            if (source == null) return null;
+            // The lookup formats and compares a definition id per configured module, and limit
+            // evaluation asks once per limit. The definition is fixed at Init; a reload swaps Config.
+            if (ReferenceEquals(source, _resolvedConfigSource)) return _resolvedConfig;
+
+            UpgradeModuleConfig config = source.GetUpgradeModuleByDefinition(TypeId, SubtypeId);
+            _resolvedConfig = config;
+            _resolvedConfigSource = source;
+            return config;
         }
 
         internal void RemoveInvalidModule(string reason)

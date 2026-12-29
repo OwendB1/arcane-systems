@@ -5,6 +5,8 @@ namespace ShipCoreFramework
 {
     internal partial class GridComponent
     {
+        internal bool HasUpgradeModuleComponents => !_upgradeModuleDictionary.IsEmpty;
+
         internal List<UpgradeModuleComponent> GetUpgradeModuleComponentsCopy()
         {
             return new List<UpgradeModuleComponent>(_upgradeModuleDictionary.Values);
